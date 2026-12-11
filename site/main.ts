@@ -164,7 +164,7 @@ function updateDownload() {
     filename = `shahsavar-markdown-reader-2500-${version}-1-${architecture}.pkg.tar.zst`;
   }
   download.href = `https://github.com/raminmjj/shahsavar-markdown-reader-2500/releases/download/${release}/${filename}`;
-  download.querySelector("span")!.textContent = `دانلود شهسوار (${extension})`;
+  download.querySelector("span")!.textContent = `دانلود بستهٔ نصب (${extension})`;
 }
 
 for (const button of platformButtons) {

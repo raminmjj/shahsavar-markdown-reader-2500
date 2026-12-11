@@ -33,11 +33,12 @@ test("Markdown blocks preview independently and preserve raw code", async ({ pag
 
 test("the About dialog exposes the maker and official project website", async ({ page }) => {
   await page.goto("/");
-  const button = page.getByRole("button", { name: "دربارهٔ شهسوار" });
+  const button = page.getByRole("button", { name: "دربارهٔ مارک‌داون‌خوان شهسوار" });
   await button.click();
-  const dialog = page.getByRole("dialog", { name: "دربارهٔ شهسوار" });
-  await expect(dialog).toContainText("Ramin Alirezaee");
-  await expect(dialog.getByRole("link")).toHaveAttribute("href", "https://raminmjj.github.io/shahsavar-markdown-reader-2500/");
+  const dialog = page.getByRole("dialog", { name: "دربارهٔ مارک‌داون‌خوان شهسوار" });
+  await expect(dialog.getByText("Ramin Alirezaee", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "وب‌سایت مارک‌داون‌خوان شهسوار" }))
+    .toHaveAttribute("href", "https://raminmjj.github.io/shahsavar-markdown-reader-2500/");
   await expect(dialog.locator("dt")).toHaveCount(5);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
