@@ -1,0 +1,13 @@
+# CI supplies the native Tauri package produced by the same build.
+pkgname=shahsavar-markdown-reader-2500
+pkgver=$(dpkg-deb --field "${DEB_FILE:?Missing native package}" Version)
+pkgrel=1
+pkgdesc='Offline Markdown reader for Persian and English'
+arch=('x86_64' 'aarch64')
+url='https://github.com/raminmjj/shahsavar-markdown-reader-2500'
+depends=('webkit2gtk-4.1' 'gtk3' 'libappindicator-gtk3')
+options=('!strip' '!debug')
+
+package() {
+  dpkg-deb --extract "$DEB_FILE" "$pkgdir"
+}

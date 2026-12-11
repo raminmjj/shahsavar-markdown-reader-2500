@@ -1,0 +1,29 @@
+{
+  "name": "markdown-reader",
+  "version": "0.2.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "tauri icon src-tauri/icon-source.svg",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "playwright test",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@fontsource-variable/vazirmatn": "^5.2.0",
+    "@tauri-apps/api": "^2.0.0",
+    "@tauri-apps/plugin-clipboard-manager": "^2.0.0",
+    "@tauri-apps/plugin-dialog": "^2.0.0",
+    "@tauri-apps/plugin-opener": "^2.0.0",
+    "highlight.js": "^11.11.0",
+    "markdown-it": "^14.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "@tauri-apps/cli": "^2.0.0",
+    "@types/markdown-it": "^14.1.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.0.0"
+  }
+}

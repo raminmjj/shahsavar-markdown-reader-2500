@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shahsavar Markdown Reader 2500</title>
+  </head>
+  <body>
+    <header class="app-bar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">M<span>↓</span></span>
+        <span dir="ltr">Shahsavar Markdown Reader 2500</span>
+      </div>
+      <div class="toolbar">
+        <button id="open-file" class="button primary" type="button">باز کردن فایل</button>
+        <button id="paste-text" class="button secondary" type="button">چسباندن متن</button>
+        <fieldset class="direction-control">
+          <legend class="visually-hidden">جهت متن سند</legend>
+          <label><input type="radio" name="direction" value="auto" checked /><span>خودکار</span></label>
+          <label><input type="radio" name="direction" value="rtl" /><span dir="ltr">RTL</span></label>
+          <label><input type="radio" name="direction" value="ltr" /><span dir="ltr">LTR</span></label>
+        </fieldset>
+        <details id="reading-settings" class="reading-settings">
+          <summary class="button secondary">تنظیمات خواندن</summary>
+          <div class="settings-panel">
+            <label for="reading-theme">تم</label>
+            <select id="reading-theme">
+              <option value="system">هماهنگ با سیستم</option>
+              <option value="light">روشن</option>
+              <option value="dark">تیره</option>
+            </select>
+
+            <label for="reading-alignment">تراز متن</label>
+            <select id="reading-alignment">
+              <option value="start">پیروی از جهت متن</option>
+              <option value="right">راست‌چین</option>
+              <option value="left">چپ‌چین</option>
+              <option value="center">وسط‌چین</option>
+              <option value="justify">دوطرفه (Justify)</option>
+            </select>
+
+            <div class="font-size-setting">
+              <label for="reading-font-size">اندازهٔ فونت</label>
+              <output id="reading-font-value" for="reading-font-size">۱۷ پیکسل</output>
+              <input id="reading-font-size" type="range" min="14" max="28" value="17" dir="ltr" />
+            </div>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <main>
+      <section id="welcome" class="welcome" aria-labelledby="welcome-title">
+        <span class="welcome-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <h1 id="welcome-title">یک فایل مارک‌داون باز کنید</h1>
+        <p>فایل را به این پنجره بکشید یا روی «باز کردن فایل» بزنید.</p>
+        <button id="open-sample" class="button secondary" type="button">خواندن سند نمونه</button>
+      </section>
+      <section id="document" class="paper" aria-labelledby="document-name" hidden>
+        <div class="document-bar">
+          <span id="document-name" dir="auto"></span>
+          <button id="document-sample" class="quiet-button" type="button">سند نمونه</button>
+        </div>
+        <article id="preview" class="markdown" data-alignment="start"></article>
+      </section>
+    </main>
+
+    <div id="drop-overlay" class="drop-overlay" aria-hidden="true" hidden>
+      <div>فایل مارک‌داون را اینجا رها کنید</div>
+    </div>
+    <p id="status" class="status" role="status" aria-atomic="true"></p>
+
+    <dialog id="paste-dialog" aria-labelledby="paste-title">
+      <form method="dialog">
+        <h2 id="paste-title">چسباندن متن مارک‌داون</h2>
+        <textarea id="markdown-input" dir="auto" aria-labelledby="paste-title"
+          placeholder="متن را اینجا بچسبانید…" autofocus required></textarea>
+        <div class="dialog-actions">
+          <button class="button primary" value="show">نمایش متن</button>
+          <button class="button secondary" value="cancel" formnovalidate>انصراف</button>
+        </div>
+      </form>
+    </dialog>
+    <input id="web-file-picker" type="file" accept=".md,.markdown" hidden />
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,100 @@
+name: Desktop packages
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.os }} / ${{ matrix.cpu }}
+    timeout-minutes: 50
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows, cpu: x86_64, runner: windows-2025, target: x86_64-pc-windows-msvc, bundles: nsis }
+          - { os: windows, cpu: arm64, runner: windows-2025, target: aarch64-pc-windows-msvc, bundles: nsis }
+          - { os: macos, cpu: x86_64, runner: macos-15-intel, target: x86_64-apple-darwin, bundles: dmg }
+          - { os: macos, cpu: arm64, runner: macos-15, target: aarch64-apple-darwin, bundles: dmg }
+          - { os: linux, cpu: x86_64, runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu, bundles: 'deb,rpm,appimage' }
+          - { os: linux, cpu: arm64, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, bundles: 'deb,rpm,appimage' }
+    env:
+      BUNDLE_DIR: src-tauri/target/${{ matrix.target }}/release/bundle
+      OUTPUT_NAME: Shahsavar-2500-${{ matrix.os }}-${{ matrix.cpu }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Linux build tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm libfuse2t64 makepkg pacman-package-manager fakeroot zstd
+      - name: Install Rust target
+        run: rustup target add ${{ matrix.target }}
+      - run: npm ci
+      - name: Build native packages
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: npm run tauri build -- --target ${{ matrix.target }} --bundles "${{ matrix.bundles }}" --ci -- --locked
+      - name: Collect Windows installer
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          mkdir out
+          cp "$BUNDLE_DIR"/nsis/*.exe "out/$OUTPUT_NAME-setup.exe"
+      - name: Check and collect disk image
+        if: runner.os == 'macOS'
+        run: |
+          mkdir out
+          hdiutil verify "$BUNDLE_DIR"/dmg/*.dmg
+          cp "$BUNDLE_DIR"/dmg/*.dmg "out/$OUTPUT_NAME.dmg"
+      - name: Build Arch package and check Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          mkdir out
+          cp "$BUNDLE_DIR"/deb/*.deb "out/$OUTPUT_NAME.deb"
+          cp "$BUNDLE_DIR"/rpm/*.rpm "out/$OUTPUT_NAME.rpm"
+          cp "$BUNDLE_DIR"/appimage/*.AppImage "out/$OUTPUT_NAME.AppImage"
+          export DEB_FILE="$PWD/out/$OUTPUT_NAME.deb"
+          dpkg-deb --info "$DEB_FILE"
+          rpm -qip "out/$OUTPUT_NAME.rpm"
+          cd packaging
+          cp /etc/makepkg.conf makepkg.conf
+          echo "CARCH=$(uname -m)" >> makepkg.conf
+          echo "PKGEXT='.pkg.tar.zst'" >> makepkg.conf
+          makepkg --config "$PWD/makepkg.conf" --nodeps
+          pacman -Qip ./*.pkg.tar.zst
+          cp ./*.pkg.tar.zst ../out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}-${{ matrix.cpu }}
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Publish installers and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd packages
+          test "$(find . -type f | wc -l)" -eq 12
+          sha256sum ./* > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" ./* --repo "$GITHUB_REPOSITORY" --verify-tag --title "Shahsavar Markdown Reader 2500 $GITHUB_REF_NAME" --generate-notes

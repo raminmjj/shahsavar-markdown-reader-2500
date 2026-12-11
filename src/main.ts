@@ -1,0 +1,258 @@
+import "@fontsource-variable/vazirmatn";
+import "highlight.js/styles/github-dark.css";
+import "./style.css";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { open } from "@tauri-apps/plugin-dialog";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import example from "../examples/mixed-persian-english.md?raw";
+import { headingSlug, renderMarkdown } from "./markdown";
+import { detectReadingDirections, type Direction } from "./reading-direction";
+import { setupReadingSettings } from "./reading-settings";
+
+function byId<T extends HTMLElement>(id: string): T {
+  return document.getElementById(id) as T;
+}
+
+const preview = byId("preview");
+const status = byId("status");
+const welcome = byId("welcome");
+const paper = byId("document");
+const documentName = byId("document-name");
+const openButton = byId<HTMLButtonElement>("open-file");
+const pasteDialog = byId<HTMLDialogElement>("paste-dialog");
+const markdownInput = byId<HTMLTextAreaElement>("markdown-input");
+const fileInput = byId<HTMLInputElement>("web-file-picker");
+const dropOverlay = byId("drop-overlay");
+const desktop = isTauri();
+const applicationTitle = document.title;
+type MarkdownFile = [filename: string, source: string];
+let direction: Direction = "auto";
+let automaticDirections: ReadonlyMap<HTMLElement, Direction> = new Map();
+let codeBlocks: string[] = [];
+let documentRequest = 0;
+let statusTimer: number | undefined;
+let browserDragDepth = 0;
+
+setupReadingSettings(preview);
+
+function notify(message: string, error = false) {
+  window.clearTimeout(statusTimer);
+  status.dataset.error = String(error);
+  status.textContent = message;
+  statusTimer = window.setTimeout(() => { status.textContent = ""; }, 4500);
+}
+
+function applyDirection() {
+  for (const [element, automaticDirection] of automaticDirections) {
+    element.dir = direction === "auto" ? automaticDirection : direction;
+  }
+  preview.dir = direction;
+  for (const table of preview.querySelectorAll("table")) {
+    const firstHeading = table.querySelector("th");
+    table.dir = direction === "auto"
+      ? (firstHeading?.matches(":dir(ltr)") ? "ltr" : "rtl")
+      : direction;
+  }
+}
+
+function showDocument(source: string, filename?: string) {
+  documentRequest += 1;
+  const result = renderMarkdown(source);
+  codeBlocks = result.codeBlocks;
+  preview.innerHTML = result.html;
+  automaticDirections = detectReadingDirections(preview);
+  applyDirection();
+  documentName.textContent = filename ?? "متن چسبانده‌شده";
+  const title = filename ? `${applicationTitle} - ${filename}` : applicationTitle;
+  document.title = title;
+  if (desktop) {
+    void getCurrentWindow().setTitle(title).catch((error) => console.error("Could not set window title", error));
+  }
+  welcome.hidden = true;
+  paper.hidden = false;
+  window.scrollTo(0, 0);
+}
+
+function showSample() {
+  showDocument(example, "mixed-persian-english.md");
+}
+
+async function loadFile(read: () => Promise<MarkdownFile>) {
+  const request = ++documentRequest;
+  try {
+    const [filename, source] = await read();
+    if (request === documentRequest) showDocument(source, filename);
+  } catch (error) {
+    if (request !== documentRequest) return;
+    if (error === "unsupported_file") {
+      notify("یک فایل با پسوند ‎.md یا ‎.markdown انتخاب کنید.", true);
+      return;
+    }
+    notify(error === "invalid_utf8"
+      ? "متن فایل با UTF-8 ذخیره نشده است."
+      : "خواندن فایل ممکن نشد.", true);
+  }
+}
+
+function openPath(path: string) {
+  return loadFile(() => invoke<MarkdownFile>("read_markdown", { path }));
+}
+
+function openBrowserFile(file: File) {
+  return loadFile(async () => {
+    if (!/\.(?:md|markdown)$/i.test(file.name)) throw "unsupported_file";
+    return [file.name, await file.text()];
+  });
+}
+
+async function openFilePicker() {
+  if (!desktop) {
+    fileInput.click();
+    return;
+  }
+
+  openButton.disabled = true;
+  const request = ++documentRequest;
+  try {
+    const path = await open({
+      multiple: false,
+      filters: [{ name: "Markdown", extensions: ["md", "markdown"] }],
+    });
+    if (path && request === documentRequest) await openPath(path);
+  } catch {
+    notify("پنجرهٔ انتخاب فایل باز نشد.", true);
+  } finally {
+    openButton.disabled = false;
+  }
+}
+
+async function copyCode(button: HTMLButtonElement) {
+  const code = codeBlocks[Number(button.dataset.codeIndex)];
+  if (code === undefined) return;
+  try {
+    if (desktop) await writeText(code);
+    else await navigator.clipboard.writeText(code);
+    notify("کد کپی شد.");
+  } catch {
+    notify("کپی کد ممکن نشد.", true);
+  }
+}
+
+async function followLink(href: string) {
+  if (href.startsWith("#")) {
+    try {
+      const fragment = headingSlug(decodeURIComponent(href.slice(1)));
+      document.getElementById(`heading-${fragment}`)?.scrollIntoView();
+    } catch {
+      notify("پیوند داخلی معتبر نیست.", true);
+    }
+    return;
+  }
+
+  if (!/^(?:https?:\/\/|mailto:|tel:)/i.test(href)) {
+    notify("این پیوند نسبی است. برای باز کردن فایل از دکمهٔ «باز کردن فایل» استفاده کنید.", true);
+    return;
+  }
+
+  try {
+    if (desktop) await openUrl(href);
+    else window.open(href, "_blank", "noopener,noreferrer");
+  } catch {
+    notify("باز کردن پیوند ممکن نشد.", true);
+  }
+}
+
+openButton.addEventListener("click", () => void openFilePicker());
+byId("open-sample").addEventListener("click", showSample);
+byId("document-sample").addEventListener("click", showSample);
+byId("paste-text").addEventListener("click", () => {
+  pasteDialog.returnValue = "";
+  markdownInput.value = "";
+  pasteDialog.showModal();
+});
+
+pasteDialog.addEventListener("close", () => {
+  if (pasteDialog.returnValue === "show" && markdownInput.value.trim()) {
+    showDocument(markdownInput.value);
+  }
+});
+
+fileInput.addEventListener("change", () => {
+  const file = fileInput.files?.[0];
+  if (file) void openBrowserFile(file);
+  fileInput.value = "";
+});
+
+for (const option of document.querySelectorAll<HTMLInputElement>("input[name=direction]")) {
+  option.addEventListener("change", () => {
+    direction = option.value as Direction;
+    applyDirection();
+  });
+}
+
+preview.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const button = event.target.closest<HTMLButtonElement>("button[data-code-index]");
+  if (button) void copyCode(button);
+
+  const link = event.target.closest<HTMLAnchorElement>("a[href]");
+  if (link) {
+    event.preventDefault();
+    void followLink(link.getAttribute("href") ?? "");
+  }
+});
+
+// Keep modified clicks inside the reader from navigating the desktop webview.
+preview.addEventListener("auxclick", (event) => {
+  if (event.target instanceof Element && event.target.closest("a[href]")) event.preventDefault();
+});
+
+document.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "o" && !pasteDialog.open) {
+    event.preventDefault();
+    if (!openButton.disabled) void openFilePicker();
+  }
+});
+
+document.addEventListener("paste", (event) => {
+  if (pasteDialog.open) return;
+  const source = event.clipboardData?.getData("text/plain");
+  if (source?.trim()) {
+    event.preventDefault();
+    showDocument(source);
+  }
+});
+
+if (desktop) {
+  const request = documentRequest;
+  void invoke<string | null>("launch_file").then((path) => {
+    if (path && request === documentRequest) return openPath(path);
+  }).catch((error) => console.error("Could not get the launch file", error));
+
+  void getCurrentWebview().onDragDropEvent(({ payload }) => {
+    dropOverlay.hidden = payload.type === "leave" || payload.type === "drop";
+    if (payload.type === "drop" && payload.paths[0]) void openPath(payload.paths[0]);
+  }).catch(() => notify("کشیدن فایل به پنجره فعال نشد.", true));
+} else {
+  window.addEventListener("dragenter", (event) => {
+    if (!event.dataTransfer?.types.includes("Files")) return;
+    event.preventDefault();
+    browserDragDepth += 1;
+    dropOverlay.hidden = false;
+  });
+  window.addEventListener("dragleave", () => {
+    browserDragDepth = Math.max(0, browserDragDepth - 1);
+    dropOverlay.hidden = browserDragDepth === 0;
+  });
+  window.addEventListener("dragover", (event) => event.preventDefault());
+  window.addEventListener("drop", (event) => {
+    event.preventDefault();
+    browserDragDepth = 0;
+    dropOverlay.hidden = true;
+    const file = event.dataTransfer?.files[0];
+    if (file) void openBrowserFile(file);
+  });
+}
