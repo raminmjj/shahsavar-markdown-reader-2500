@@ -78,6 +78,15 @@ async fn save_diagram(app: tauri::AppHandle, format: String, data: Vec<u8>) -> R
     Ok(())
 }
 
+#[tauri::command]
+fn build_info(app: tauri::AppHandle) -> (String, &'static str, &'static str) {
+    (
+        app.package_info().version.to_string(),
+        env!("SHAHSAVAR_RUSTC_VERSION"),
+        tauri::VERSION,
+    )
+}
+
 fn main() {
     let app = tauri::Builder::default()
         .manage(PendingFile(Mutex::new(command_line_file())))
@@ -87,7 +96,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             launch_file,
             read_markdown,
-            save_diagram
+            save_diagram,
+            build_info
         ])
         .build(tauri::generate_context!())
         .expect("error while running Shahsavar Markdown Reader 2500");

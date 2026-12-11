@@ -151,7 +151,7 @@ export async function showDiagrams(preview: HTMLElement, signal: AbortSignal) {
     fontFamily: '"Vazirmatn Variable", sans-serif',
   });
   await document.fonts.ready;
-  for (const block of preview.querySelectorAll<HTMLElement>("[data-mermaid]")) {
+  for (const block of preview.querySelectorAll<HTMLElement>("[data-mermaid]:not([hidden] *)")) {
     if (signal.aborted) return;
     const source = block.querySelector("pre code")!.textContent ?? "";
     const scratch = document.createElement("div");

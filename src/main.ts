@@ -43,7 +43,7 @@ let diagramSession: AbortController | undefined;
 function refreshDiagrams() {
   diagramSession?.abort();
   diagramSession = undefined;
-  if (!settings.mermaid || !preview.querySelector("[data-mermaid]")) return;
+  if (!settings.mermaid || !preview.querySelector("[data-mermaid]:not([hidden] *)")) return;
   diagramSession = new AbortController();
   const { signal } = diagramSession;
   // Let the document paint before fetching the optional renderer.
@@ -70,6 +70,7 @@ function applyDirection() {
     element.dir = direction === "auto" ? automaticDirection : direction;
   }
   preview.dir = direction;
+  for (const content of preview.querySelectorAll<HTMLElement>(".markdown-in-code")) content.dir = direction;
   for (const table of preview.querySelectorAll("table")) {
     const firstHeading = table.querySelector("th");
     table.dir = direction === "auto"
@@ -80,7 +81,7 @@ function applyDirection() {
 
 function showDocument(source: string, filename?: string) {
   documentRequest += 1;
-  const result = renderMarkdown(source);
+  const result = renderMarkdown(source, { markdownPreview: true });
   codeBlocks = result.codeBlocks;
   preview.innerHTML = result.html;
   automaticDirections = detectReadingDirections(preview);
@@ -162,11 +163,45 @@ async function copyCode(button: HTMLButtonElement) {
   }
 }
 
-async function followLink(href: string) {
+function switchCodeView(button: HTMLButtonElement) {
+  const bar = button.closest(".code-bar")!;
+  const block = bar.parentElement!;
+  const index = Number(bar.querySelector<HTMLButtonElement>("[data-code-index]")!.dataset.codeIndex);
+  const showPreview = button.dataset.codeView === "preview";
+  if (button.getAttribute("aria-pressed") === "true") return;
+  let content = block.querySelector<HTMLElement>(":scope > .markdown-in-code");
+  if (!content && showPreview) {
+    const headingPrefix = `heading-block-${index}:`;
+    const rendered = renderMarkdown(codeBlocks[index], {
+      codeOffset: codeBlocks.length, headingPrefix, markdownPreview: true,
+    });
+    codeBlocks = codeBlocks.concat(rendered.codeBlocks);
+    content = document.createElement("section");
+    content.className = "markdown-in-code";
+    content.dataset.headingPrefix = headingPrefix;
+    content.innerHTML = rendered.html;
+    block.append(content);
+    automaticDirections = detectReadingDirections(preview);
+    applyDirection();
+  }
+  if (!content) return;
+  content.dir = direction;
+  content.hidden = !showPreview;
+  block.querySelector<HTMLElement>(":scope > pre")!.hidden = showPreview;
+  for (const control of bar.querySelectorAll("[data-code-view]")) {
+    control.setAttribute("aria-pressed", String(control === button));
+  }
+  if (content.querySelector("[data-mermaid]")) refreshDiagrams();
+}
+
+async function followLink(href: string, context?: HTMLElement) {
   if (href.startsWith("#")) {
     try {
       const fragment = headingSlug(decodeURIComponent(href.slice(1)));
-      document.getElementById(`heading-${fragment}`)?.scrollIntoView();
+      const localPrefix = context?.closest<HTMLElement>("[data-heading-prefix]")?.dataset.headingPrefix;
+      const target = (localPrefix && document.getElementById(localPrefix + fragment))
+        || document.getElementById(`heading-${fragment}`);
+      target?.scrollIntoView();
     } catch {
       notify("پیوند داخلی معتبر نیست.", true);
     }
@@ -187,6 +222,29 @@ async function followLink(href: string) {
 }
 
 openButton.addEventListener("click", () => void openFilePicker());
+const aboutDialog = byId<HTMLDialogElement>("about-dialog");
+byId("open-about").addEventListener("click", async () => {
+  aboutDialog.showModal();
+  const buildStatus = byId("about-build-status");
+  if (!desktop) {
+    buildStatus.textContent = "اطلاعات ساخت در برنامهٔ دسکتاپ در دسترس است.";
+    return;
+  }
+  buildStatus.textContent = "";
+  try {
+    const [app, rust, tauri] = await invoke<[string, string, string]>("build_info");
+    byId("about-version").textContent = app;
+    byId("about-rust").textContent = rust;
+    byId("about-tauri").textContent = tauri;
+  } catch {
+    buildStatus.textContent = "خواندن اطلاعات ساخت ممکن نشد.";
+  }
+});
+byId<HTMLAnchorElement>("about-website").addEventListener("click", (event) => {
+  if (!desktop) return;
+  event.preventDefault();
+  void followLink((event.currentTarget as HTMLAnchorElement).href);
+});
 byId("open-sample").addEventListener("click", showSample);
 byId("document-sample").addEventListener("click", showSample);
 byId("paste-text").addEventListener("click", () => {
@@ -216,13 +274,15 @@ for (const option of document.querySelectorAll<HTMLInputElement>("input[name=dir
 
 preview.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
+  const view = event.target.closest<HTMLButtonElement>("button[data-code-view]");
+  if (view) switchCodeView(view);
   const button = event.target.closest<HTMLButtonElement>("button[data-code-index]");
   if (button) void copyCode(button);
 
   const link = event.target.closest<HTMLAnchorElement>("a[href]");
   if (link) {
     event.preventDefault();
-    void followLink(link.getAttribute("href") ?? "");
+    void followLink(link.getAttribute("href") ?? "", link);
   }
 });
 

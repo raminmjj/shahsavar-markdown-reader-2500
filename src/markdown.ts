@@ -6,6 +6,9 @@ hljs.registerLanguage("powershell", powershell);
 
 type RenderEnvironment = {
   codeBlocks: string[];
+  codeOffset: number;
+  headingPrefix: string;
+  markdownPreview: boolean;
   headingCounts: Map<string, number>;
   headingIds: Set<string>;
 };
@@ -34,7 +37,7 @@ for (const type of directionTokens) {
       }
       state.headingCounts.set(slug, counter + 1);
       state.headingIds.add(id);
-      token.attrSet("id", `heading-${id}`);
+      token.attrSet("id", `${state.headingPrefix}${id}`);
     }
 
     return renderer.renderToken(tokens, index, options);
@@ -57,14 +60,22 @@ markdown.renderer.rules.link_open = (tokens, index, options, _environment, rende
 };
 
 function renderCode(source: string, language: string, environment: RenderEnvironment): string {
-  const index = environment.codeBlocks.push(source) - 1;
+  const index = environment.codeOffset + environment.codeBlocks.push(source) - 1;
   const contents = language && hljs.getLanguage(language)
     ? hljs.highlight(source, { language, ignoreIllegals: true }).value
     : markdown.utils.escapeHtml(source);
   const diagram = language === "mermaid" ? ' data-mermaid' : "";
+  const previewControls = environment.markdownPreview && (language === "markdown" || language === "md")
+    ? `<div class="code-view-controls" role="group" aria-label="حالت نمایش بلوک Markdown">
+        <button type="button" class="copy-code" data-code-view="source" aria-pressed="true" aria-label="نمایش کد" title="نمایش کد">&lt;/&gt;</button>
+        <button type="button" class="copy-code" data-code-view="preview" aria-pressed="false" aria-label="پیش‌نمایش Markdown" title="پیش‌نمایش Markdown">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>` : "";
   return `<div class="code-block" dir="ltr"${diagram}>
     <div class="code-bar">
       <span>${markdown.utils.escapeHtml(language || "text")}</span>
+      ${previewControls}
       <button type="button" class="copy-code" data-code-index="${index}" dir="rtl">کپی کد</button>
     </div>
     <pre tabindex="0"><code class="hljs">${contents}</code></pre>
@@ -104,9 +115,14 @@ export function headingSlug(text: string): string {
   return text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, "").trim().replace(/\s+/g, "-") || "section";
 }
 
-export function renderMarkdown(source: string) {
+export function renderMarkdown(source: string, {
+  codeOffset = 0, headingPrefix = "heading-", markdownPreview = false,
+} = {}) {
   const environment: RenderEnvironment = {
     codeBlocks: [],
+    codeOffset,
+    headingPrefix,
+    markdownPreview,
     headingCounts: new Map(),
     headingIds: new Set(),
   };

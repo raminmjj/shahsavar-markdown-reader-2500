@@ -50,6 +50,9 @@
             </label>
           </div>
         </details>
+        <button id="open-about" class="button secondary" type="button" aria-label="دربارهٔ شهسوار" aria-haspopup="dialog" title="دربارهٔ شهسوار">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v2"/></svg>
+        </button>
       </div>
     </header>
 
@@ -84,6 +87,20 @@
           <button class="button secondary" value="cancel" formnovalidate>انصراف</button>
         </div>
       </form>
+    </dialog>
+    <dialog id="about-dialog" aria-labelledby="about-title">
+      <h2 id="about-title">دربارهٔ شهسوار</h2>
+      <p dir="ltr">Shahsavar Markdown Reader 2500</p>
+      <p>خوانندهٔ آفلاین و متن‌باز Markdown برای فارسی، انگلیسی و متن ترکیبی.</p>
+      <dl>
+        <dt>نسخهٔ برنامه</dt><dd id="about-version"><bdi>—</bdi></dd>
+        <dt>نسخهٔ کامپایلر Rust</dt><dd id="about-rust" dir="ltr">—</dd>
+        <dt>نسخهٔ Tauri</dt><dd id="about-tauri" dir="ltr">—</dd>
+        <dt>سازنده</dt><dd><bdi>Ramin Alirezaee (raminmjj)</bdi></dd>
+        <dt>وب‌سایت</dt><dd><a id="about-website" href="https://raminmjj.github.io/shahsavar-markdown-reader-2500/" target="_blank" rel="noopener noreferrer">وب‌سایت رسمی شهسوار</a></dd>
+      </dl>
+      <p id="about-build-status" role="status"></p>
+      <form method="dialog"><button class="button secondary" autofocus>بستن</button></form>
     </dialog>
     <input id="web-file-picker" type="file" accept=".md,.markdown" hidden />
     <script type="module" src="/src/main.ts"></script>

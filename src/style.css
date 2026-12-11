@@ -368,6 +368,36 @@ main { padding: clamp(1.05rem, 4vw, 2.85rem) clamp(.8rem, 4vw, 2.85rem) 4rem; }
 }
 
 .copy-code:hover { background: #314252; }
+.code-view-controls { display: flex; gap: .3rem; }
+.code-view-controls button {
+  display: grid;
+  min-width: 2rem;
+  min-height: 1.8rem;
+  place-items: center;
+  font-family: var(--mono);
+}
+.code-view-controls [aria-pressed="true"] { background: #37564f; border-color: #9dc8b6; }
+.markdown-in-code {
+  padding: clamp(.85rem, 3vw, 1.5rem);
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--paper);
+  text-align: start;
+}
+.markdown-in-code > :first-child { margin-block-start: 0; }
+.markdown-in-code > :last-child { margin-block-end: 0; }
+:root[data-theme="dark"] .markdown-in-code { color-scheme: dark; }
+#open-about { padding-inline: .62rem; }
+#about-dialog dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: .6rem 1rem;
+}
+#about-dialog dt { color: var(--muted); }
+#about-dialog dd { margin: 0; overflow-wrap: anywhere; }
+#about-dialog dd[dir="ltr"] { text-align: right; }
+#about-dialog a { color: var(--accent-text); }
 .code-block pre {
   margin: 0;
   overflow: auto;
