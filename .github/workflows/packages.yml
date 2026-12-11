@@ -19,13 +19,14 @@ jobs:
         include:
           - { os: windows, cpu: x86_64, runner: windows-2025, target: x86_64-pc-windows-msvc, bundles: nsis }
           - { os: windows, cpu: arm64, runner: windows-2025, target: aarch64-pc-windows-msvc, bundles: nsis }
-          - { os: macos, cpu: x86_64, runner: macos-15-intel, target: x86_64-apple-darwin, bundles: dmg }
-          - { os: macos, cpu: arm64, runner: macos-15, target: aarch64-apple-darwin, bundles: dmg }
+          - { os: macos, cpu: x86_64, runner: macos-15-intel, target: x86_64-apple-darwin, bundles: 'app,dmg' }
+          - { os: macos, cpu: arm64, runner: macos-15, target: aarch64-apple-darwin, bundles: 'app,dmg' }
           - { os: linux, cpu: x86_64, runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu, bundles: 'deb,rpm,appimage' }
           - { os: linux, cpu: arm64, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, bundles: 'deb,rpm,appimage' }
     env:
       BUNDLE_DIR: src-tauri/target/${{ matrix.target }}/release/bundle
       OUTPUT_NAME: Shahsavar-2500-${{ matrix.os }}-${{ matrix.cpu }}
+      CPU: ${{ matrix.cpu }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,7 +37,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm libfuse2t64 makepkg pacman-package-manager fakeroot zstd
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm libfuse2t64 makepkg pacman-package-manager fakeroot zstd libarchive-tools
       - name: Install Rust target
         run: rustup target add ${{ matrix.target }}
       - run: npm ci
@@ -44,15 +45,28 @@ jobs:
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
         run: npm run tauri build -- --target ${{ matrix.target }} --bundles "${{ matrix.bundles }}" --ci -- --locked
-      - name: Collect Windows installer
+      - name: Check Windows executable and collect installer
         if: runner.os == 'Windows'
         shell: bash
         run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          import assert from 'node:assert/strict';
+          const executable = readFileSync(join(process.env.BUNDLE_DIR, '..', 'shahsavar-markdown-reader-2500.exe'));
+          const pe = executable.readUInt32LE(0x3c);
+          assert.equal(executable.readUInt32LE(pe), 0x4550);
+          assert.equal(executable.readUInt16LE(pe + 4), process.env.CPU === 'arm64' ? 0xaa64 : 0x8664);
+          NODE
           mkdir out
           cp "$BUNDLE_DIR"/nsis/*.exe "out/$OUTPUT_NAME-setup.exe"
       - name: Check and collect disk image
         if: runner.os == 'macOS'
         run: |
+          app=("$BUNDLE_DIR"/macos/*.app)
+          executable=$(plutil -extract CFBundleExecutable raw -o - "${app[0]}/Contents/Info.plist")
+          lipo -verify_arch "$CPU" "${app[0]}/Contents/MacOS/$executable"
+          codesign --verify --deep --strict "${app[0]}"
           mkdir out
           hdiutil verify "$BUNDLE_DIR"/dmg/*.dmg
           cp "$BUNDLE_DIR"/dmg/*.dmg "out/$OUTPUT_NAME.dmg"
@@ -65,13 +79,17 @@ jobs:
           cp "$BUNDLE_DIR"/appimage/*.AppImage "out/$OUTPUT_NAME.AppImage"
           export DEB_FILE="$PWD/out/$OUTPUT_NAME.deb"
           dpkg-deb --info "$DEB_FILE"
+          test "$(dpkg-deb -f "$DEB_FILE" Architecture)" = "$(dpkg --print-architecture)"
           rpm -qip "out/$OUTPUT_NAME.rpm"
+          test "$(rpm -qp --qf '%{ARCH}' "out/$OUTPUT_NAME.rpm")" = "$(uname -m)"
+          test "$(readelf -h "out/$OUTPUT_NAME.AppImage" | grep 'Machine:')" = "$(readelf -h /bin/ls | grep 'Machine:')"
           cd packaging
           cp /etc/makepkg.conf makepkg.conf
           echo "CARCH=$(uname -m)" >> makepkg.conf
           echo "PKGEXT='.pkg.tar.zst'" >> makepkg.conf
           makepkg --config "$PWD/makepkg.conf" --nodeps
           pacman -Qip ./*.pkg.tar.zst
+          bsdtar -xOf ./*.pkg.tar.zst .PKGINFO | grep -Fx "arch = $(uname -m)"
           cp ./*.pkg.tar.zst ../out/
       - uses: actions/upload-artifact@v4
         with:

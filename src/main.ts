@@ -2,6 +2,7 @@ import "@fontsource-variable/vazirmatn";
 import "highlight.js/styles/github-dark.css";
 import "./style.css";
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
@@ -226,11 +227,17 @@ document.addEventListener("paste", (event) => {
   }
 });
 
-if (desktop) {
+async function openPendingFile() {
   const request = documentRequest;
-  void invoke<string | null>("launch_file").then((path) => {
-    if (path && request === documentRequest) return openPath(path);
-  }).catch((error) => console.error("Could not get the launch file", error));
+  const path = await invoke<string | null>("launch_file");
+  if (path && request === documentRequest) await openPath(path);
+}
+
+if (desktop) {
+  // Subscribe before draining the initial file so a Finder event cannot be lost at startup.
+  void listen("markdown-opened", openPendingFile)
+    .then(openPendingFile)
+    .catch((error) => console.error("Could not get the launch file", error));
 
   void getCurrentWebview().onDragDropEvent(({ payload }) => {
     dropOverlay.hidden = payload.type === "leave" || payload.type === "drop";

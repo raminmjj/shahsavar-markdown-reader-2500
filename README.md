@@ -2,6 +2,23 @@
 
 خوانندهٔ آفلاین Markdown با Rust و Tauri برای متن فارسی، انگلیسی و ترکیبی.
 
+## دریافت برنامه
+
+در [آخرین انتشار](https://github.com/raminmjj/shahsavar-markdown-reader-2500/releases/latest) بستهٔ متناسب با سیستم‌عامل و پردازنده را انتخاب کنید. برای پردازنده‌های ۶۴ بیتی Intel و AMD از `x86_64` و برای Apple Silicon و دیگر پردازنده‌های ۶۴ بیتی ARM از `arm64` یا `aarch64` استفاده کنید.
+
+| سیستم‌عامل | قالب بسته |
+| --- | --- |
+| Windows | `.exe` |
+| macOS | `.dmg` |
+| Debian | `.deb` |
+| Fedora | `.rpm` |
+| Arch Linux و Arch Linux ARM | `.pkg.tar.zst` |
+| Linux، اجرای مستقیم | `.AppImage` |
+
+برای نصب یک بستهٔ محلی از `sudo apt install ./file.deb` در دبیان، `sudo dnf install ./file.rpm` در فدورا یا `sudo pacman -U ./file.pkg.tar.zst` در آرچ استفاده کنید. در هر دستور نام فایل دانلودشده را جایگزین کنید. برای اجرای AppImage ابتدا با `chmod +x ./file.AppImage` مجوز اجرا بدهید.
+
+نسخهٔ macOS امضای محلی (ad hoc) دارد و توسط اپل تأیید رسمی نشده است. فایل `SHA256SUMS` در هر انتشار برای بررسی صحت دانلودها در دسترس است.
+
 ## اجرا
 
 پس از نصب Node.js، Rust و [پیش‌نیازهای Tauri برای سیستم‌عامل خود](https://v2.tauri.app/start/prerequisites/)، در پوشهٔ پروژه اجرا کنید.
@@ -16,6 +33,8 @@ npm run tauri dev
 عنوان پنجره پس از باز کردن فایل به شکل `Shahsavar Markdown Reader 2500 - filename.md` در می‌آید. نصاب ویندوز برنامه را به‌عنوان خوانندهٔ فایل‌های `.md` و `.markdown` ثبت می‌کند. می‌توانید برنامه را از **Open with** انتخاب کنید یا در تنظیمات ویندوز آن را به‌عنوان برنامهٔ پیش‌فرض تعیین کنید.
 
 برای ساخت بستهٔ نصب روی سیستم‌عامل مقصد از `npm run tauri build` استفاده کنید. برای ساخت فقط نصب‌کنندهٔ NSIS در ویندوز، دستور `npm run tauri build -- --bundles nsis` را اجرا کنید.
+
+در زمان اجرای `npm ci` فایل‌های آیکون از سورس SVG تولید می‌شوند. اجرای دستی [گردش کار ساخت بسته‌ها](https://github.com/raminmjj/shahsavar-markdown-reader-2500/actions/workflows/packages.yml) بسته‌ها را برای آزمون می‌سازد. ارسال تگ نسخه مانند `v0.3.0` پس از موفقیت همهٔ ساخت‌ها یک انتشار در گیت‌هاب ایجاد می‌کند.
 
 ## تنظیمات خواندن
 
