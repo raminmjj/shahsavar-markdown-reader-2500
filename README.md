@@ -2,6 +2,8 @@
 
 خوانندهٔ آفلاین Markdown با Rust و Tauri برای متن فارسی، انگلیسی و ترکیبی.
 
+[امتحان شهسوار در مرورگر و دانلود برنامه](https://raminmjj.github.io/shahsavar-markdown-reader-2500/) · [مجوز MIT](LICENSE)
+
 ## دریافت برنامه
 
 در [آخرین انتشار](https://github.com/raminmjj/shahsavar-markdown-reader-2500/releases/latest) بستهٔ متناسب با سیستم‌عامل و پردازنده را انتخاب کنید. برای پردازنده‌های ۶۴ بیتی Intel و AMD از `x86_64` و برای Apple Silicon و دیگر پردازنده‌های ۶۴ بیتی ARM از `arm64` یا `aarch64` استفاده کنید.

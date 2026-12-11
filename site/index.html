@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#faf9f2">
+    <meta name="description" content="شهسوار، خوانندهٔ رایگان و متن‌باز Markdown برای فارسی، انگلیسی و کد. با متن خودتان امتحان کنید و نسخهٔ ویندوز، مک یا لینوکس را بگیرید.">
+    <title>شهسوار | دانلود خوانندهٔ مارک‌داون فارسی</title>
+    <link rel="icon" href="../src-tauri/icon-source.svg">
+  </head>
+  <body>
+    <header class="wrap">
+      <a class="brand" href="#top"><img src="../src-tauri/icon-source.svg" width="48" height="48" alt=""><span>شهسوار<small dir="ltr">Markdown Reader 2500</small></span></a>
+      <nav aria-label="منوی اصلی">
+        <a href="#features">امکانات</a><a href="#download">دانلود</a><a href="#faq">سوالات متداول</a>
+      </nav>
+      <a class="github" href="https://github.com/raminmjj/shahsavar-markdown-reader-2500" dir="ltr"><i data-lucide="github"></i> GitHub <i data-lucide="arrow-up-right"></i></a>
+    </header>
+    <main id="top">
+      <section class="hero wrap">
+        <div class="intro">
+          <a class="version" href="https://github.com/raminmjj/shahsavar-markdown-reader-2500/releases/latest"><span></span>نسخهٔ <bdi dir="ltr" class="version-number">0.3.1</bdi> منتشر شد<i data-lucide="chevron-left"></i></a>
+          <h1>مارک‌داون فارسی را<br><em>راحت بخوانید.</em></h1>
+          <p>حتی اگر جمله با یک کلمهٔ انگلیسی شروع شود، شهسوار جهت پاراگراف را از روی کل متن تشخیص می‌دهد. فارسی، انگلیسی و کد، هر کدام سر جای خودشان.</p>
+          <div class="actions">
+            <a class="button primary" href="#download"><i data-lucide="download"></i>دانلود رایگان</a>
+            <button class="button secondary try" type="button"><i data-lucide="text-cursor-input"></i>با متن خودتان امتحان کنید</button>
+          </div>
+          <div class="availability"><i data-lucide="monitor"></i><bdi dir="ltr">Windows · macOS · Linux</bdi><span>متن‌باز با مجوز MIT</span></div>
+        </div>
+        <div class="stage">
+          <div class="halo" aria-hidden="true"></div>
+          <div class="window">
+            <div class="window-bar">
+              <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="file" dir="ltr"><i data-lucide="file-text"></i>README.md</span>
+              <button id="theme" aria-label="تغییر تم نمونه" title="تغییر تم نمونه" type="button"><i data-lucide="moon"></i><i data-lucide="sun"></i></button>
+            </div>
+            <article id="example" class="reader" aria-label="نمونهٔ خواندن متن ترکیبی"></article>
+            <div class="window-bottom">
+              <span><i data-lucide="languages"></i>جهت متن</span>
+              <div class="switch" aria-label="انتخاب جهت نمونه" role="group">
+                <button data-dir="auto" aria-pressed="true">خودکار</button>
+                <button data-dir="rtl" aria-pressed="false">RTL</button>
+                <button data-dir="ltr" aria-pressed="false">LTR</button>
+              </div>
+            </div>
+          </div>
+          <span class="spark" aria-hidden="true">✦</span>
+        </div>
+      </section>
+      <section id="features">
+        <div class="wrap features">
+          <div><i data-lucide="align-right"></i><h2>هر پاراگراف، جهت خودش</h2><p>جهت عنوان، متن و هر خانهٔ جدول جداگانه تعیین می‌شود. در وزن برابر، اولین واژه جهت را مشخص می‌کند.</p></div>
+          <div><i data-lucide="code-2"></i><h2>کدهای خوانا و رنگی</h2><p>بلوک‌های کد همیشه چپ‌به‌راست می‌مانند. با یک کلیک، تمام کد را با همان فاصله‌ها کپی کنید.</p></div>
+          <div><i data-lucide="sliders-horizontal"></i><h2>خواندن به سلیقهٔ شما</h2><p>تم روشن یا تیره، اندازهٔ نوشته و تراز دوطرفه را انتخاب کنید. شهسوار تنظیماتتان را برای دفعهٔ بعد نگه می‌دارد.</p></div>
+        </div>
+      </section>
+      <section id="download" class="wrap downloads">
+        <div><h2>دانلود شهسوار</h2><p>نسخهٔ <bdi class="version-number">0.3.1</bdi> برای کامپیوتر شما</p>
+          <p class="guide">برای کامپیوترهای Intel و AMD گزینهٔ x86_64 را انتخاب کنید. برای مک‌های سری M و دیگر دستگاه‌های مبتنی بر ARM، گزینهٔ ARM64 مناسب است.</p>
+          <a class="text-link" href="https://github.com/raminmjj/shahsavar-markdown-reader-2500/releases/latest">همهٔ فایل‌ها و کدهای صحت‌سنجی <i data-lucide="arrow-up-left"></i></a>
+        </div>
+        <div class="chooser">
+          <div class="platforms" role="group" aria-label="سیستم‌عامل" dir="ltr">
+            <button data-os="windows" aria-pressed="true"><i data-lucide="panels-top-left"></i> Windows</button>
+            <button data-os="macos" aria-pressed="false"><i data-lucide="apple"></i> macOS</button>
+            <button data-os="linux" aria-pressed="false"><i data-lucide="terminal"></i> Linux</button>
+          </div>
+          <div class="fields">
+            <label>معماری پردازنده<select id="cpu" dir="ltr"><option value="x86_64">Intel / AMD · x86_64</option><option value="arm64">ARM64</option></select></label>
+            <label id="format-label" hidden>توزیع و بسته<select id="format" dir="ltr"><option value="deb">Debian · .deb</option><option value="rpm">Fedora · .rpm</option><option value="pkg.tar.zst">Arch · .pkg.tar.zst</option><option value="AppImage">AppImage</option></select></label>
+          </div>
+          <a class="button primary" id="installer" href="https://github.com/raminmjj/shahsavar-markdown-reader-2500/releases/latest"><i data-lucide="download"></i><span>دانلود از GitHub</span></a>
+          <p id="mac-note" hidden>نسخهٔ مک امضای محلی دارد و تأیید رسمی اپل را دریافت نکرده است.</p>
+        </div>
+      </section>
+      <section class="wrap questions" id="faq">
+        <h2>سوالات متداول</h2>
+        <div>
+          <details><summary>شهسوار برای خواندن فایل به اینترنت نیاز دارد؟</summary><p>خیر. فایل‌ها در کامپیوتر شما پردازش می‌شوند و فونت وزیرمتن همراه برنامه است. برای باز کردن لینک‌های وب به اینترنت نیاز دارید.</p></details>
+          <details><summary>چطور فایل یا متن کپی‌شده را باز کنم؟</summary><p>فایل <bdi dir="ltr">.md</bdi> یا <bdi dir="ltr">.markdown</bdi> را روی پنجره بکشید یا با <bdi>Ctrl+O</bdi> و در مک با <bdi>⌘O</bdi> باز کنید. متن را هم می‌توانید مستقیماً در برنامه بچسبانید.</p></details>
+          <details><summary>می‌توانم جهت متن را دستی تغییر بدهم؟</summary><p>بله. برای کل سند حالت راست‌به‌چپ (RTL) یا چپ‌به‌راست (LTR) را انتخاب کنید. با انتخاب «خودکار» هر پاراگراف دوباره جهت مستقل خودش را می‌گیرد.</p></details>
+          <details><summary>استفاده از شهسوار رایگان است؟</summary><p>بله. کد شهسوار با <a href="https://github.com/raminmjj/shahsavar-markdown-reader-2500/blob/main/LICENSE">مجوز MIT</a> منتشر شده است. می‌توانید آن را دریافت کنید، تغییر دهید و با حفظ اعلان مجوز بازنشر کنید.</p></details>
+        </div>
+      </section>
+    </main>
+    <footer><div class="wrap"><bdi>Shahsavar Markdown Reader 2500</bdi><a href="https://github.com/raminmjj/shahsavar-markdown-reader-2500/issues">گزارش مشکل <i data-lucide="arrow-up-left"></i></a></div></footer>
+    <dialog aria-labelledby="try-title">
+      <div class="dialog-head"><h2 id="try-title">متن خودتان را امتحان کنید</h2><button aria-label="بستن" class="close"><i data-lucide="x"></i></button></div>
+      <p>پیش‌نمایش در همین مرورگر ساخته می‌شود.</p>
+      <div class="comparison">
+        <label>متن مارک‌داون<textarea dir="auto" spellcheck="false" maxlength="30000"></textarea></label>
+        <section><h3>نمایش شهسوار</h3><article id="result" class="reader"></article></section>
+      </div>
+      <button id="reset">بازگشت به متن نمونه</button>
+    </dialog>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

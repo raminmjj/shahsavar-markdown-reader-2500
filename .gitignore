@@ -3,6 +3,13 @@
 !/.gitignore
 !/.gitattributes
 !/README.md
+!/LICENSE
+!/site/
+/site/*
+!/site/index.html
+!/site/style.css
+!/site/main.ts
+!/site/tsconfig.json
 !/index.html
 !/package.json
 !/package-lock.json
@@ -15,6 +22,7 @@
 !/.github/workflows/
 /.github/workflows/*
 !/.github/workflows/packages.yml
+!/.github/workflows/pages.yml
 
 !/examples/
 /examples/*
