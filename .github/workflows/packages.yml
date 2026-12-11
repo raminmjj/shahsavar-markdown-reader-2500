@@ -28,8 +28,10 @@ jobs:
       OUTPUT_NAME: Shahsavar-2500-${{ matrix.os }}-${{ matrix.cpu }}
       CPU: ${{ matrix.cpu }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -38,6 +40,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm libfuse2t64 makepkg pacman-package-manager fakeroot zstd libarchive-tools
+          sudo install -d -o "$(id -u)" -g "$(id -g)" /var/lib/pacman
       - name: Install Rust target
         run: rustup target add ${{ matrix.target }}
       - run: npm ci
@@ -91,7 +94,7 @@ jobs:
           pacman -Qip ./*.pkg.tar.zst
           bsdtar -xOf ./*.pkg.tar.zst .PKGINFO | grep -Fx "arch = $(uname -m)"
           cp ./*.pkg.tar.zst ../out/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.os }}-${{ matrix.cpu }}
           path: out/*
@@ -104,7 +107,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: packages
           merge-multiple: true
@@ -115,4 +118,8 @@ jobs:
           cd packages
           test "$(find . -type f | wc -l)" -eq 12
           sha256sum ./* > SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" ./* --repo "$GITHUB_REPOSITORY" --verify-tag --title "Shahsavar Markdown Reader 2500 $GITHUB_REF_NAME" --generate-notes
+          gh release create "$GITHUB_REF_NAME" ./* --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Shahsavar Markdown Reader 2500 $GITHUB_REF_NAME" \
+            --notes "Windows: .exe · macOS: .dmg (ad hoc) · Debian: .deb · Fedora: .rpm · Arch: .pkg.tar.zst · Linux: .AppImage
+
+          Intel / AMD: x86_64 · Apple Silicon / ARM64: arm64 or aarch64"
