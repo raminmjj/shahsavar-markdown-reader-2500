@@ -37,7 +37,26 @@ let documentRequest = 0;
 let statusTimer: number | undefined;
 let browserDragDepth = 0;
 
-setupReadingSettings(preview);
+const settings = setupReadingSettings(preview, refreshDiagrams);
+let diagramSession: AbortController | undefined;
+
+function refreshDiagrams() {
+  diagramSession?.abort();
+  diagramSession = undefined;
+  if (!settings.mermaid || !preview.querySelector("[data-mermaid]")) return;
+  diagramSession = new AbortController();
+  const { signal } = diagramSession;
+  // Let the document paint before fetching the optional renderer.
+  requestAnimationFrame(() => requestAnimationFrame(async () => {
+    if (signal.aborted) return;
+    try {
+      const { showDiagrams } = await import("./diagrams");
+      if (!signal.aborted) await showDiagrams(preview, signal);
+    } catch {
+      if (!signal.aborted) notify("بارگذاری نمایشگر نمودار ممکن نشد. کد اصلی نمایش داده می‌شود.", true);
+    }
+  }));
+}
 
 function notify(message: string, error = false) {
   window.clearTimeout(statusTimer);
@@ -75,6 +94,7 @@ function showDocument(source: string, filename?: string) {
   welcome.hidden = true;
   paper.hidden = false;
   window.scrollTo(0, 0);
+  refreshDiagrams();
 }
 
 function showSample() {

@@ -54,13 +54,41 @@ async fn read_markdown(path: String) -> Result<(String, String), String> {
     }
 }
 
+#[tauri::command]
+async fn save_diagram(app: tauri::AppHandle, format: String, data: Vec<u8>) -> Result<(), String> {
+    use tauri_plugin_dialog::DialogExt;
+    match format.as_str() {
+        "png" if data.starts_with(b"\x89PNG\r\n\x1a\n") => (),
+        "svg" if data.starts_with(b"<svg") => (),
+        _ => return Err("invalid_diagram".into()),
+    }
+    let destination = app
+        .dialog()
+        .file()
+        .set_file_name(format!("diagram.{format}"))
+        .add_filter("Diagram", &[format.as_str()])
+        .blocking_save_file();
+    if let Some(file) = destination {
+        let path = file.into_path().map_err(|_| "invalid_path")?;
+        if path.extension().and_then(|ext| ext.to_str()) != Some(format.as_str()) {
+            return Err("invalid_extension".into());
+        }
+        std::fs::write(path, data).map_err(|_| "write_failed")?;
+    }
+    Ok(())
+}
+
 fn main() {
     let app = tauri::Builder::default()
         .manage(PendingFile(Mutex::new(command_line_file())))
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![launch_file, read_markdown])
+        .invoke_handler(tauri::generate_handler![
+            launch_file,
+            read_markdown,
+            save_diagram
+        ])
         .build(tauri::generate_context!())
         .expect("error while running Shahsavar Markdown Reader 2500");
 

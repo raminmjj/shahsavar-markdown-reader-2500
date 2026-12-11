@@ -185,6 +185,16 @@ button:disabled { cursor: wait; opacity: .65; }
 }
 
 .settings-panel label { font-weight: 650; }
+.diagram-setting {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  cursor: pointer;
+  border-top: 1px solid var(--line);
+  padding-top: .7rem;
+}
+.diagram-setting input { width: 1rem; height: 1rem; accent-color: var(--accent); }
 .settings-panel select {
   min-width: 0;
   padding: .37rem .5rem;

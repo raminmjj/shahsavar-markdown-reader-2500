@@ -61,7 +61,8 @@ function renderCode(source: string, language: string, environment: RenderEnviron
   const contents = language && hljs.getLanguage(language)
     ? hljs.highlight(source, { language, ignoreIllegals: true }).value
     : markdown.utils.escapeHtml(source);
-  return `<div class="code-block" dir="ltr">
+  const diagram = language === "mermaid" ? ' data-mermaid' : "";
+  return `<div class="code-block" dir="ltr"${diagram}>
     <div class="code-bar">
       <span>${markdown.utils.escapeHtml(language || "text")}</span>
       <button type="button" class="copy-code" data-code-index="${index}" dir="rtl">کپی کد</button>

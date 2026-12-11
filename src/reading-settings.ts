@@ -2,6 +2,7 @@ type Theme = "system" | "light" | "dark";
 type Alignment = "start" | "right" | "left" | "center" | "justify";
 
 type Settings = {
+  mermaid: boolean;
   theme: Theme;
   alignment: Alignment;
   fontSize: number;
@@ -9,7 +10,7 @@ type Settings = {
 
 const themes = ["system", "light", "dark"];
 const alignments = ["start", "right", "left", "center", "justify"];
-const defaults: Settings = { theme: "system", alignment: "start", fontSize: 17 };
+const defaults: Settings = { theme: "system", alignment: "start", fontSize: 17, mermaid: false };
 const storageKey = "markdown-reader.preferences";
 const numberFormat = new Intl.NumberFormat("fa");
 
@@ -19,6 +20,7 @@ function loadSettings(min: number, max: number): Settings {
     if (!saved) return { ...defaults };
     const { theme, fontSize, alignment } = saved;
     return {
+      mermaid: saved.mermaid === true,
       theme: theme && themes.includes(theme) ? theme : defaults.theme,
       alignment: alignment && alignments.includes(alignment) ? alignment : defaults.alignment,
       fontSize: typeof fontSize === "number" && Number.isInteger(fontSize)
@@ -29,7 +31,7 @@ function loadSettings(min: number, max: number): Settings {
   }
 }
 
-export function setupReadingSettings(preview: HTMLElement) {
+export function setupReadingSettings(preview: HTMLElement, refreshDiagrams: () => void) {
   const panel = document.querySelector<HTMLDetailsElement>("#reading-settings")!;
   const summary = panel.querySelector("summary")!;
   const theme = panel.querySelector<HTMLSelectElement>("#reading-theme")!;
@@ -37,12 +39,15 @@ export function setupReadingSettings(preview: HTMLElement) {
   const fontSize = panel.querySelector<HTMLInputElement>("#reading-font-size")!;
   const fontValue = panel.querySelector<HTMLOutputElement>("#reading-font-value")!;
   const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+  const mermaid = panel.querySelector<HTMLInputElement>("#reading-mermaid")!;
   const settings = loadSettings(Number(fontSize.min), Number(fontSize.max));
 
   function applyTheme() {
+    const previous = document.documentElement.dataset.theme;
     document.documentElement.dataset.theme = settings.theme === "system"
       ? (systemDark.matches ? "dark" : "light")
       : settings.theme;
+    if (previous && previous !== document.documentElement.dataset.theme && settings.mermaid) refreshDiagrams();
   }
 
   function applyReaderSettings() {
@@ -62,6 +67,12 @@ export function setupReadingSettings(preview: HTMLElement) {
   }
 
   theme.value = settings.theme;
+  mermaid.checked = settings.mermaid;
+  mermaid.addEventListener("change", () => {
+    settings.mermaid = mermaid.checked;
+    saveSettings();
+    refreshDiagrams();
+  });
   alignment.value = settings.alignment;
   fontSize.value = String(settings.fontSize);
   applyTheme();
@@ -94,4 +105,5 @@ export function setupReadingSettings(preview: HTMLElement) {
       summary.focus();
     }
   });
+  return settings;
 }
