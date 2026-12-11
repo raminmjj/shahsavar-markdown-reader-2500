@@ -19,7 +19,9 @@ function prepareImage(svg: string, dark: boolean) {
   const style = xml.createElementNS(root.namespaceURI, "style");
   style.textContent = `@font-face{font-family:"Vazirmatn Variable";src:url(${persianFont})}
     svg{background:${dark ? "#1f252e" : "#fff"}}
-    text,tspan{font-family:"Vazirmatn Variable",sans-serif!important;unicode-bidi:plaintext}`;
+    text,tspan{font-family:"Vazirmatn Variable",sans-serif!important}
+    text{unicode-bidi:plaintext}
+    tspan.text-inner-tspan{unicode-bidi:normal}`;
   root.append(style);
   return new XMLSerializer().serializeToString(root);
 }

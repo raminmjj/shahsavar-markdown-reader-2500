@@ -108,7 +108,18 @@ h1 em::after { content: ""; position: absolute; width: 92%; height: 13px; border
 .fields label { flex: 1; min-width: 0; font-size: .9rem; }
 select { display: block; width: 100%; margin-top: 6px; background: white; border: 1px solid #acbdb2; border-radius: 9px; padding: 11px; }
 #mac-note { font-size: .85rem; margin-top: 1rem; }
-.questions { border-top: 1px solid var(--line); }
+#mermaid { display: grid; grid-template-columns: 41fr 51fr; align-items: center; gap: 8%; padding-block: 5rem; }
+#mermaid h2 { font-size: clamp(1.7rem, 3vw, 2.45rem); font-weight: 850; }
+#mermaid bdi { color: #22745a; }
+#mermaid p { color: var(--muted); line-height: 2; margin-top: .9rem; }
+#mermaid .hint { font-size: .9rem; }
+#try-mermaid { margin-block: 1.45rem; }
+.flow {
+  display: block; width: 100%; padding: 5%; border-radius: 20px; border: 1px solid #bdd0c2;
+  background: radial-gradient(#ccdbce 1px, transparent 1.2px) center / 16px 16px #f1f5ec;
+  box-shadow: -5px 6px var(--forest);
+}
+.downloads, .questions { border-top: 1px solid var(--line); }
 summary { display: flex; justify-content: space-between; gap: 12px; padding-block: 1.1rem; font-weight: 650; font-size: 1.1rem; }
 summary::-webkit-details-marker { display:none; }
 summary::after { content: "+"; color: var(--forest); font-size: 1.4rem; }
@@ -127,6 +138,14 @@ textarea, #result { width: 100%; background: white; border: 1px solid var(--line
 #result table { border-collapse: collapse; }
 #result :is(th,td) { padding: 5px; border: 1px solid var(--line); }
 #result .table-scroll { overflow: auto; }
+#result { --field-line: #b7c9bc; --soft: #dcece0; --subtle: #edf2e8; }
+#result .code-block:first-child { margin-top: 0; }
+#result .code-bar { flex-wrap: wrap; padding-inline: .75rem; }
+#result .diagram-tools { color: var(--ink); }
+#result .diagram-viewport { direction: ltr; }
+#result .diagram-dialog { margin: 0; }
+#result .diagram-warning { padding: .8rem; }
+textarea[dir=ltr] { font-family: Consolas, "Vazirmatn Variable", monospace; font-size: .94rem; }
 #reset { text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 1000px) {
   .wrap { width: 90%; }
@@ -150,6 +169,8 @@ textarea, #result { width: 100%; background: white; border: 1px solid var(--line
   .spark { font-size: 3.3rem; top: -10%; left: -3%; }
   .features, .downloads, .questions, .comparison { grid-template-columns: 1fr; gap: 1.8rem; }
   .features, .downloads, .questions { padding-block: 3.25rem; }
+  #mermaid { grid-template-columns: 1fr; gap: 1.8rem; padding-block: 3.25rem; }
+  .flow { max-width: 560px; margin-inline: auto; padding: 2%; }
   .features h2 { margin-top: .35rem; }
   textarea, #result { height: 30vh; }
 }
@@ -175,6 +196,8 @@ textarea, #result { width: 100%; background: white; border: 1px solid var(--line
   footer .wrap { font-size: .8rem; }
   dialog { padding: 1rem; }
   .dialog-head h2 { font-size: 1.1rem; }
+  #result .diagram-tools { gap: .25rem; padding: .45rem; }
+  #result .diagram-tools button { font-size: .78rem; min-width: 1.8rem; padding-inline: .35rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }

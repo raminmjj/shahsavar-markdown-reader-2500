@@ -2,6 +2,7 @@
 <html lang="fa" dir="rtl">
   <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#faf9f2">
     <meta name="description" content="شهسوار، خوانندهٔ رایگان و متن‌باز Markdown برای فارسی، انگلیسی و کد. با متن خودتان امتحان کنید و نسخهٔ ویندوز، مک یا لینوکس را بگیرید.">
@@ -12,14 +13,14 @@
     <header class="wrap">
       <a class="brand" href="#top"><img src="../src-tauri/icon-source.svg" width="48" height="48" alt=""><span>شهسوار<small dir="ltr">Markdown Reader 2500</small></span></a>
       <nav aria-label="منوی اصلی">
-        <a href="#features">امکانات</a><a href="#download">دانلود</a><a href="#faq">سوالات متداول</a>
+        <a href="#features">امکانات</a><a href="#mermaid">نمودارها</a><a href="#download">دانلود</a><a href="#faq">سوالات متداول</a>
       </nav>
       <a class="github" href="https://github.com/raminmjj/shahsavar-markdown-reader-2500" dir="ltr"><i data-lucide="github"></i> GitHub <i data-lucide="arrow-up-right"></i></a>
     </header>
     <main id="top">
       <section class="hero wrap">
         <div class="intro">
-          <a class="version" href="https://github.com/raminmjj/shahsavar-markdown-reader-2500/releases/latest"><span></span>نسخهٔ <bdi dir="ltr" class="version-number">0.3.1</bdi> منتشر شد<i data-lucide="chevron-left"></i></a>
+          <a class="version" href="https://github.com/raminmjj/shahsavar-markdown-reader-2500/releases/latest"><span></span>نسخهٔ <bdi dir="ltr" class="version-number">0.4.0</bdi> منتشر شد<i data-lucide="chevron-left"></i></a>
           <h1>مارک‌داون فارسی را<br><em>راحت بخوانید.</em></h1>
           <p>حتی اگر جمله با یک کلمهٔ انگلیسی شروع شود، شهسوار جهت پاراگراف را از روی کل متن تشخیص می‌دهد. فارسی، انگلیسی و کد، هر کدام سر جای خودشان.</p>
           <div class="actions">
@@ -56,8 +57,33 @@
           <div><i data-lucide="sliders-horizontal"></i><h2>خواندن به سلیقهٔ شما</h2><p>تم روشن یا تیره، اندازهٔ نوشته و تراز دوطرفه را انتخاب کنید. شهسوار تنظیماتتان را برای دفعهٔ بعد نگه می‌دارد.</p></div>
         </div>
       </section>
+      <section id="mermaid" class="wrap" aria-labelledby="mermaid-title">
+        <div>
+          <h2 id="mermaid-title">از کد تا نمودار با <bdi>Mermaid</bdi></h2>
+          <p>در این نمونه مسیر پرداخت یک سفارش را می‌بینید. متن یکی از گره‌ها را تغییر دهید یا یک مسیر تازه اضافه کنید تا نتیجه را همان‌جا ببینید.</p>
+          <button type="button" class="button primary" id="try-mermaid" aria-haspopup="dialog">ویرایش نمونهٔ نمودار <i data-lucide="arrow-up-left"></i></button>
+          <p class="hint">در برنامه، «نمایش نمودارهای Mermaid» را از «تنظیمات خواندن» روشن کنید. نمودارها آفلاین نمایش داده می‌شوند.</p>
+        </div>
+        <svg class="flow" viewBox="0 0 530 290" role="img" aria-label="پس از سبد خرید، پرداخت موفق به ثبت سفارش و پرداخت ناموفق به تلاش دوباره می‌رسد.">
+          <defs><marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 6 3 0 6Z" fill="#397661"/></marker></defs>
+          <g fill="none" stroke="#397661" stroke-width="2" marker-end="url(#tip)">
+            <path d="M391 145H328"/><path d="M265 89V56Q265 46 255 46H160"/><path d="M265 201V234Q265 244 255 244H160"/>
+          </g>
+          <g stroke="#397661" stroke-width="2">
+            <rect x="391" y="118" width="118" height="54" rx="27" fill="#fffefa"/>
+            <path d="M265 89 327 145 265 201 203 145Z" fill="#ffdfc7" stroke="#b65c30"/>
+            <rect x="20" y="19" width="139" height="54" rx="13" fill="#164b3d"/>
+            <rect x="20" y="217" width="139" height="54" rx="13" fill="#dfefdf"/>
+          </g>
+          <g text-anchor="middle" fill="#164b3d" font-size="19" font-weight="700">
+            <text x="450" y="151">سبد خرید</text><text x="265" y="151">پرداخت</text>
+            <text x="90" y="52" fill="white">ثبت سفارش</text><text x="90" y="250">تلاش دوباره</text>
+            <text x="211" y="33" font-size="16">موفق</text><text x="211" y="230" font-size="16">ناموفق</text>
+          </g>
+        </svg>
+      </section>
       <section id="download" class="wrap downloads">
-        <div><h2>دانلود شهسوار</h2><p>نسخهٔ <bdi class="version-number">0.3.1</bdi> برای کامپیوتر شما</p>
+        <div><h2>دانلود شهسوار</h2><p>نسخهٔ <bdi class="version-number">0.4.0</bdi> برای کامپیوتر شما</p>
           <p class="guide">برای کامپیوترهای Intel و AMD گزینهٔ x86_64 را انتخاب کنید. برای مک‌های سری M و دیگر دستگاه‌های مبتنی بر ARM، گزینهٔ ARM64 مناسب است.</p>
           <a class="text-link" href="https://github.com/raminmjj/shahsavar-markdown-reader-2500/releases/latest">همهٔ فایل‌ها و کدهای صحت‌سنجی <i data-lucide="arrow-up-left"></i></a>
         </div>
@@ -88,7 +114,7 @@
     <footer><div class="wrap"><bdi>Shahsavar Markdown Reader 2500</bdi><a href="https://github.com/raminmjj/shahsavar-markdown-reader-2500/issues">گزارش مشکل <i data-lucide="arrow-up-left"></i></a></div></footer>
     <dialog aria-labelledby="try-title">
       <div class="dialog-head"><h2 id="try-title">متن خودتان را امتحان کنید</h2><button aria-label="بستن" class="close"><i data-lucide="x"></i></button></div>
-      <p>پیش‌نمایش در همین مرورگر ساخته می‌شود.</p>
+      <p>پیش‌نمایش در همین مرورگر ساخته می‌شود. <span id="render-status" role="status"></span></p>
       <div class="comparison">
         <label>متن مارک‌داون<textarea dir="auto" spellcheck="false" maxlength="30000"></textarea></label>
         <section><h3>نمایش شهسوار</h3><article id="result" class="reader"></article></section>

@@ -6,6 +6,8 @@ on:
     paths:
       - 'site/**'
       - 'src/markdown.ts'
+      - 'src/diagrams.ts'
+      - 'src/diagrams.css'
       - 'src/reading-direction.ts'
       - 'src-tauri/icon-source.svg'
       - 'package*.json'

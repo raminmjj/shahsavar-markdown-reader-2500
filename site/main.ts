@@ -54,7 +54,7 @@ theme.addEventListener("click", () => {
 
 document.addEventListener("click", async (event) => {
   if (!(event.target instanceof Element)) return;
-  const button = event.target.closest<HTMLButtonElement>(".copy-code");
+  const button = event.target.closest<HTMLButtonElement>(".copy-code[data-code-index]");
   const code = button?.closest(".code-block")?.querySelector("pre code");
   if (!button || !code) return;
   try {
@@ -70,36 +70,74 @@ const dialog = document.querySelector("dialog")!;
 const input = dialog.querySelector("textarea")!;
 const result = dialog.querySelector<HTMLElement>("#result")!;
 let pendingRender: number | undefined;
+const diagramSample = [
+  "```mermaid",
+  "flowchart RL",
+  "    A([سبد خرید]) --> B{پرداخت}",
+  "    B -->|موفق| C[ثبت سفارش]",
+  "    B -->|ناموفق| D[تلاش دوباره]",
+  "```",
+].join("\n");
+const renderStatus = document.querySelector<HTMLElement>("#render-status")!;
+let currentSample = sample;
+let session: AbortController | undefined;
+
+function cancelPreview() {
+  window.clearTimeout(pendingRender);
+  session?.abort();
+  renderStatus.textContent = "";
+}
+
+async function renderDiagrams(signal: AbortSignal) {
+  renderStatus.textContent = "در حال رسم نمودار…";
+  try {
+    const { showDiagrams } = await import("../src/diagrams");
+    if (signal.aborted) return;
+    await showDiagrams(result, signal);
+    if (!signal.aborted) renderStatus.textContent = "";
+  } catch {
+    if (!signal.aborted) renderStatus.textContent = "بارگذاری نمودار ممکن نشد. دوباره امتحان کنید.";
+  }
+}
 
 function refreshPreview() {
-  window.clearTimeout(pendingRender);
+  cancelPreview();
   if (input.value.trim()) render(result, input.value);
   else result.textContent = "متن را در کادر مارک‌داون بنویسید یا بچسبانید.";
+  if (result.querySelector("[data-mermaid]")) {
+    session = new AbortController();
+    void renderDiagrams(session.signal);
+  }
 }
 
 function restoreSample() {
-  input.value = sample;
+  input.value = currentSample;
   refreshPreview();
   input.select();
 }
 
-document.querySelector(".try")!.addEventListener("click", () => {
+function openPreview(diagram: boolean) {
+  currentSample = diagram ? diagramSample : sample;
+  input.dir = diagram ? "ltr" : "auto";
+  document.querySelector("#try-title")!.textContent = diagram ? "نمودار Mermaid را ویرایش کنید" : "متن خودتان را امتحان کنید";
   dialog.showModal();
   restoreSample();
-});
+}
+document.querySelector(".try")!.addEventListener("click", () => openPreview(false));
+document.querySelector("#try-mermaid")!.addEventListener("click", () => openPreview(true));
 document.querySelector("#reset")!.addEventListener("click", restoreSample);
 document.querySelector(".close")!.addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => {
-  window.clearTimeout(pendingRender);
+  cancelPreview();
   result.replaceChildren();
   input.value = "";
 });
 input.addEventListener("input", () => {
   window.clearTimeout(pendingRender);
-  pendingRender = window.setTimeout(refreshPreview, 140);
+  pendingRender = window.setTimeout(refreshPreview, /mermaid/i.test(input.value) ? 350 : 140);
 });
 
-const release = import.meta.env.VITE_RELEASE_TAG || "v0.3.1";
+const release = import.meta.env.VITE_RELEASE_TAG || "v0.4.0";
 const version = release.replace(/^v/, "");
 for (const label of document.querySelectorAll(".version-number")) label.textContent = version;
 
