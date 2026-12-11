@@ -271,6 +271,52 @@ main { padding: clamp(1.05rem, 4vw, 2.85rem) clamp(.8rem, 4vw, 2.85rem) 4rem; }
 }
 
 #document-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.document-layout { display: flex; align-items: flex-start; }
+.document-layout > .markdown { flex: 1; min-width: 0; }
+#document-contents {
+  position: sticky;
+  inset-block-start: calc(var(--app-bar-height, 72px) + 1rem);
+  flex: 0 0 clamp(11rem, 24%, 16rem);
+  min-width: 0;
+  max-height: calc(100dvh - var(--app-bar-height, 72px) - 2rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: .8rem .55rem;
+  border-inline-end: 1px solid var(--line);
+  background: var(--paper);
+}
+#contents-list, #recent-files { padding: 0; margin: 0; list-style: none; }
+#contents-list li[data-depth="1"] { padding-inline-start: .55rem; }
+#contents-list li[data-depth="2"] { padding-inline-start: 1.1rem; }
+#contents-list li[data-depth="3"] { padding-inline-start: 1.65rem; }
+#contents-list button, #recent-files button {
+  display: block;
+  width: 100%;
+  padding: .45rem .6rem;
+  overflow-wrap: anywhere;
+  text-align: start;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: .45rem;
+}
+#contents-list button { font-size: .85rem; }
+#contents-list button:hover, #recent-files button:hover { background: var(--soft); }
+#contents-list button[aria-current] { color: var(--accent-text); background: var(--soft); font-weight: 750; }
+#recent-files { max-height: 55vh; overflow: auto; }
+#recent-files li + li { border-block-start: 1px solid var(--line); }
+#recent-files small { display: block; color: var(--muted); margin-block-start: .2rem; }
+@media (max-width: 760px) {
+  #document-contents {
+    position: fixed;
+    z-index: 1;
+    inset-inline: .8rem;
+    max-height: min(60dvh, calc(100dvh - var(--app-bar-height, 72px) - 2rem));
+    border: 1px solid var(--line);
+    border-radius: .75rem;
+    box-shadow: var(--panel-shadow);
+  }
+}
 .markdown {
   max-width: 58rem;
   min-height: 55vh;

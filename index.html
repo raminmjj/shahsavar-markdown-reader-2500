@@ -14,6 +14,8 @@
       <div class="toolbar">
         <button id="open-file" class="button primary" type="button">باز کردن فایل</button>
         <button id="paste-text" class="button secondary" type="button">چسباندن متن</button>
+        <button id="open-recent" class="button secondary" type="button" aria-haspopup="dialog" hidden>فایل‌های اخیر</button>
+        <button id="toggle-contents" class="button secondary" type="button" aria-controls="document-contents" aria-expanded="false" hidden>فهرست مطالب</button>
         <fieldset class="direction-control">
           <legend class="visually-hidden">جهت متن سند</legend>
           <label><input type="radio" name="direction" value="auto" checked /><span>خودکار</span></label>
@@ -68,7 +70,12 @@
           <span id="document-name" dir="auto"></span>
           <button id="document-sample" class="quiet-button" type="button">سند نمونه</button>
         </div>
-        <article id="preview" class="markdown" data-alignment="start"></article>
+        <div class="document-layout">
+          <nav id="document-contents" aria-label="فهرست مطالب" hidden>
+            <ol id="contents-list"></ol>
+          </nav>
+          <article id="preview" class="markdown" data-alignment="start"></article>
+        </div>
       </section>
     </main>
 
@@ -101,6 +108,15 @@
       </dl>
       <p id="about-build-status" role="status"></p>
       <form method="dialog"><button class="button secondary" autofocus>بستن</button></form>
+    </dialog>
+    <dialog id="recent-dialog" aria-labelledby="recent-title">
+      <h2 id="recent-title">فایل‌های اخیر</h2>
+      <p id="recent-empty">هنوز فایلی باز نکرده‌اید.</p>
+      <ol id="recent-files"></ol>
+      <form method="dialog" class="dialog-actions">
+        <button id="clear-recent" type="button" class="button secondary">پاک کردن فهرست</button>
+        <button class="button secondary">بستن</button>
+      </form>
     </dialog>
     <input id="web-file-picker" type="file" accept=".md,.markdown" hidden />
     <script type="module" src="/src/main.ts"></script>

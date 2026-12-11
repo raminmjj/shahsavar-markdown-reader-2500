@@ -12,6 +12,7 @@ import example from "../examples/mixed-persian-english.md?raw";
 import { headingSlug, renderMarkdown } from "./markdown";
 import { detectReadingDirections, type Direction } from "./reading-direction";
 import { setupReadingSettings } from "./reading-settings";
+import { setupReadingNavigation } from "./reading-navigation";
 
 function byId<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -28,6 +29,7 @@ const markdownInput = byId<HTMLTextAreaElement>("markdown-input");
 const fileInput = byId<HTMLInputElement>("web-file-picker");
 const dropOverlay = byId("drop-overlay");
 const desktop = isTauri();
+const navigation = setupReadingNavigation(preview, desktop, openPath);
 const applicationTitle = document.title;
 type MarkdownFile = [filename: string, source: string];
 let direction: Direction = "auto";
@@ -79,7 +81,8 @@ function applyDirection() {
   }
 }
 
-function showDocument(source: string, filename?: string) {
+function showDocument(source: string, filename?: string, path?: string) {
+  navigation.savePosition();
   documentRequest += 1;
   const result = renderMarkdown(source, { markdownPreview: true });
   codeBlocks = result.codeBlocks;
@@ -94,7 +97,7 @@ function showDocument(source: string, filename?: string) {
   }
   welcome.hidden = true;
   paper.hidden = false;
-  window.scrollTo(0, 0);
+  navigation.showDocument(path, filename);
   refreshDiagrams();
 }
 
@@ -102,11 +105,11 @@ function showSample() {
   showDocument(example, "mixed-persian-english.md");
 }
 
-async function loadFile(read: () => Promise<MarkdownFile>) {
+async function loadFile(read: () => Promise<MarkdownFile>, path?: string) {
   const request = ++documentRequest;
   try {
     const [filename, source] = await read();
-    if (request === documentRequest) showDocument(source, filename);
+    if (request === documentRequest) showDocument(source, filename, path);
   } catch (error) {
     if (request !== documentRequest) return;
     if (error === "unsupported_file") {
@@ -120,7 +123,7 @@ async function loadFile(read: () => Promise<MarkdownFile>) {
 }
 
 function openPath(path: string) {
-  return loadFile(() => invoke<MarkdownFile>("read_markdown", { path }));
+  return loadFile(() => invoke<MarkdownFile>("read_markdown", { path }), path);
 }
 
 function openBrowserFile(file: File) {
