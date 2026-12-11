@@ -434,6 +434,11 @@ main { padding: clamp(1.05rem, 4vw, 2.85rem) clamp(.8rem, 4vw, 2.85rem) 4rem; }
 .markdown-in-code > :last-child { margin-block-end: 0; }
 :root[data-theme="dark"] .markdown-in-code { color-scheme: dark; }
 #open-about { padding-inline: .62rem; }
+#open-update { padding-inline: .62rem; }
+.app-bar:has(#open-update:not([hidden])) {
+  column-gap: .85rem;
+  padding-inline: clamp(1rem, 2vw, 2rem);
+}
 #about-dialog dl {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

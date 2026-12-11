@@ -27,6 +27,7 @@ test("the contents sidebar follows scrolling and works in a narrow window", asyn
 
 test("recent files distinguish identical names and restore position after reload", async ({ page }) => {
   await page.setViewportSize({ width: 1220, height: 780 });
+  await page.route("https://api.github.com/repos/raminmjj/shahsavar-markdown-reader-2500/releases/latest", route => route.abort());
   const firstPath = "C:/first/notes.md";
   const secondPath = "C:/second/notes.md";
   await page.addInitScript(({ source, firstPath, secondPath }) => {

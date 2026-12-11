@@ -55,6 +55,9 @@
         <button id="open-about" class="button secondary" type="button" aria-label="دربارهٔ مارک‌داون‌خوان شهسوار" aria-haspopup="dialog" title="دربارهٔ مارک‌داون‌خوان شهسوار">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v2"/></svg>
         </button>
+        <button id="open-update" class="button primary" type="button" aria-label="به‌روزرسانی" aria-haspopup="dialog" title="نسخهٔ جدید موجود است" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>
+        </button>
       </div>
     </header>
 
@@ -107,7 +110,12 @@
         <dt>وب‌سایت</dt><dd><a id="about-website" href="https://raminmjj.github.io/shahsavar-markdown-reader-2500/" target="_blank" rel="noopener noreferrer">وب‌سایت مارک‌داون‌خوان شهسوار</a></dd>
       </dl>
       <p id="about-build-status" role="status"></p>
-      <form method="dialog"><button class="button secondary" autofocus>بستن</button></form>
+      <p id="update-status" role="status"></p>
+      <a id="update-download" target="_blank" rel="noopener noreferrer" hidden>دانلود نسخهٔ جدید</a>
+      <form method="dialog" class="dialog-actions">
+        <button id="check-update" class="button secondary" type="button" disabled hidden>بررسی نسخهٔ جدید</button>
+        <button class="button secondary" autofocus>بستن</button>
+      </form>
     </dialog>
     <dialog id="recent-dialog" aria-labelledby="recent-title">
       <h2 id="recent-title">فایل‌های اخیر</h2>

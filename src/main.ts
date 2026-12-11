@@ -41,15 +41,21 @@ let browserDragDepth = 0;
 
 const settings = setupReadingSettings(preview, refreshDiagrams);
 let diagramSession: AbortController | undefined;
+let diagramRender = Promise.resolve();
+
+function afterPaint() {
+  return new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+}
 
 function refreshDiagrams() {
   diagramSession?.abort();
   diagramSession = undefined;
+  diagramRender = Promise.resolve();
   if (!settings.mermaid || !preview.querySelector("[data-mermaid]:not([hidden] *)")) return;
   diagramSession = new AbortController();
   const { signal } = diagramSession;
   // Let the document paint before fetching the optional renderer.
-  requestAnimationFrame(() => requestAnimationFrame(async () => {
+  diagramRender = afterPaint().then(async () => {
     if (signal.aborted) return;
     try {
       const { showDiagrams } = await import("./diagrams");
@@ -57,7 +63,7 @@ function refreshDiagrams() {
     } catch {
       if (!signal.aborted) notify("بارگذاری نمایشگر نمودار ممکن نشد. کد اصلی نمایش داده می‌شود.", true);
     }
-  }));
+  });
 }
 
 function notify(message: string, error = false) {
@@ -226,7 +232,83 @@ async function followLink(href: string, context?: HTMLElement) {
 
 openButton.addEventListener("click", () => void openFilePicker());
 const aboutDialog = byId<HTMLDialogElement>("about-dialog");
-byId("open-about").addEventListener("click", async () => {
+const openUpdate = byId<HTMLButtonElement>("open-update");
+const updateButton = byId<HTMLButtonElement>("check-update");
+const updateStatus = byId("update-status");
+const updateDownload = byId<HTMLAnchorElement>("update-download");
+let installedVersion: number[] | undefined;
+let checkingForUpdate = false;
+let checkedForUpdate = false;
+updateButton.hidden = !desktop;
+
+function stableVersion(value: unknown): number[] | undefined {
+  if (typeof value !== "string" || !/^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value)) return;
+  const parts = value.replace(/^v/, "").split(".").map(Number);
+  if (parts.every(Number.isSafeInteger)) return parts;
+}
+
+async function checkForUpdate(manual: boolean) {
+  const current = installedVersion;
+  if (!current || checkingForUpdate || (!manual && checkedForUpdate)) return;
+  checkedForUpdate = true;
+  checkingForUpdate = true;
+  updateButton.disabled = true;
+  if (manual) updateStatus.textContent = "در حال بررسی نسخهٔ جدید…";
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch("https://api.github.com/repos/raminmjj/shahsavar-markdown-reader-2500/releases/latest", {
+      credentials: "omit", cache: "no-cache", redirect: "error", signal: controller.signal,
+      headers: { Accept: "application/vnd.github+json" },
+    });
+    if (!response.ok) throw new Error("Release lookup failed");
+    const release = await response.json();
+    const latest = stableVersion(release?.tag_name);
+    if (!latest || release.draft !== false || release.prerelease !== false) {
+      throw new Error("No valid stable version");
+    }
+    const difference = latest.findIndex((part, index) => part !== current[index]);
+    if (difference < 0 || latest[difference] < current[difference]) {
+      openUpdate.hidden = true;
+      updateDownload.hidden = true;
+      updateDownload.removeAttribute("href");
+      if (manual) updateStatus.textContent = "نسخهٔ جدیدتری منتشر نشده است.";
+      return;
+    }
+    const version = latest.join(".");
+    updateStatus.textContent = `نسخهٔ ${version} منتشر شده است.`;
+    const tag = encodeURIComponent(release.tag_name);
+    updateDownload.href = `https://github.com/raminmjj/shahsavar-markdown-reader-2500/releases/tag/${tag}#assets`;
+    updateDownload.hidden = false;
+    openUpdate.hidden = false;
+    openUpdate.title = `نسخهٔ ${version} موجود است`;
+  } catch {
+    if (manual) updateStatus.textContent = "بررسی نسخه ممکن نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.";
+  } finally {
+    window.clearTimeout(timeout);
+    checkingForUpdate = false;
+    updateButton.disabled = !installedVersion;
+  }
+}
+updateButton.addEventListener("click", () => void checkForUpdate(true));
+
+let buildInfo: Promise<void> | undefined;
+
+function loadBuildInfo() {
+  buildInfo ??= invoke<[string, string, string]>("build_info").then(([app, rust, tauri]) => {
+    installedVersion = stableVersion(app);
+    updateButton.disabled = !installedVersion || checkingForUpdate;
+    byId("about-version").textContent = app;
+    byId("about-rust").textContent = rust;
+    byId("about-tauri").textContent = tauri;
+  }).catch(error => {
+    buildInfo = undefined;
+    throw error;
+  });
+  return buildInfo;
+}
+
+async function openAbout() {
   aboutDialog.showModal();
   const buildStatus = byId("about-build-status");
   if (!desktop) {
@@ -235,19 +317,20 @@ byId("open-about").addEventListener("click", async () => {
   }
   buildStatus.textContent = "";
   try {
-    const [app, rust, tauri] = await invoke<[string, string, string]>("build_info");
-    byId("about-version").textContent = app;
-    byId("about-rust").textContent = rust;
-    byId("about-tauri").textContent = tauri;
+    await loadBuildInfo();
   } catch {
     buildStatus.textContent = "خواندن اطلاعات ساخت ممکن نشد.";
   }
-});
-byId<HTMLAnchorElement>("about-website").addEventListener("click", (event) => {
-  if (!desktop) return;
-  event.preventDefault();
-  void followLink((event.currentTarget as HTMLAnchorElement).href);
-});
+}
+byId("open-about").addEventListener("click", openAbout);
+openUpdate.addEventListener("click", openAbout);
+for (const link of [byId<HTMLAnchorElement>("about-website"), updateDownload]) {
+  link.addEventListener("click", (event) => {
+    if (!desktop) return;
+    event.preventDefault();
+    if (link.href) void followLink(link.href);
+  });
+}
 byId("open-sample").addEventListener("click", showSample);
 byId("document-sample").addEventListener("click", showSample);
 byId("paste-text").addEventListener("click", () => {
@@ -320,7 +403,15 @@ if (desktop) {
   // Subscribe before draining the initial file so a Finder event cannot be lost at startup.
   void listen("markdown-opened", openPendingFile)
     .then(openPendingFile)
-    .catch((error) => console.error("Could not get the launch file", error));
+    .catch((error) => console.error("Could not get the launch file", error))
+    .then(async () => {
+      await document.fonts.ready;
+      await afterPaint();
+      await diagramRender;
+      await loadBuildInfo();
+      await checkForUpdate(false);
+    })
+    .catch(() => { /* The About dialog can retry reading build information. */ });
 
   void getCurrentWebview().onDragDropEvent(({ payload }) => {
     dropOverlay.hidden = payload.type === "leave" || payload.type === "drop";
