@@ -68,7 +68,7 @@ jobs:
         run: |
           app=("$BUNDLE_DIR"/macos/*.app)
           executable=$(plutil -extract CFBundleExecutable raw -o - "${app[0]}/Contents/Info.plist")
-          lipo -verify_arch "$CPU" "${app[0]}/Contents/MacOS/$executable"
+          lipo "${app[0]}/Contents/MacOS/$executable" -verify_arch "$CPU"
           codesign --verify --deep --strict "${app[0]}"
           mkdir out
           hdiutil verify "$BUNDLE_DIR"/dmg/*.dmg
