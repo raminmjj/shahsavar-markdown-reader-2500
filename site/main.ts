@@ -137,42 +137,102 @@ input.addEventListener("input", () => {
   pendingRender = window.setTimeout(refreshPreview, /mermaid/i.test(input.value) ? 350 : 140);
 });
 
-const release = import.meta.env.VITE_RELEASE_TAG || "v0.4.0";
+const release = import.meta.env.VITE_RELEASE_TAG || "v0.7.0";
 const version = release.replace(/^v/, "");
 for (const label of document.querySelectorAll(".version-number")) label.textContent = version;
 
 const platformButtons = document.querySelectorAll<HTMLButtonElement>("[data-os]");
-const cpu = document.querySelector<HTMLSelectElement>("#cpu")!;
+const packageOptions = document.querySelector<HTMLElement>(".package-options")!;
+const packages = [...packageOptions.querySelectorAll<HTMLElement>("[data-cpu]")];
 const format = document.querySelector<HTMLSelectElement>("#format")!;
-const download = document.querySelector<HTMLAnchorElement>("#installer")!;
-const agent = navigator.userAgent;
-let platform = /Macintosh/.test(agent) ? "macos" : /Linux/.test(agent) && !/Android/.test(agent) ? "linux" : "windows";
-if (/aarch64|arm64/i.test(agent)) cpu.value = "arm64";
+const formatLabel = document.querySelector<HTMLElement>("#format-label")!;
+const choosePlatform = document.querySelector<HTMLElement>("#choose-platform")!;
+const macInstructions = document.querySelectorAll<HTMLElement>("#mac-guide, #mac-note");
+
+type Platform = "windows" | "macos" | "linux";
+type Cpu = "x86_64" | "arm64";
+type ClientHints = {
+  mobile: boolean;
+  platform: string;
+  getHighEntropyValues?: (hints: string[]) => Promise<{ architecture?: string; bitness?: string }>;
+};
+const hints = (navigator as Navigator & { userAgentData?: ClientHints }).userAgentData;
+const ua = navigator.userAgent;
+
+function detectPlatform(): Platform | undefined {
+  if (hints?.mobile || /Android|iPhone|iPad|iPod/i.test(ua)) return;
+  if (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) return; // iPad desktop browsing
+  const platformHint = hints?.platform.toLowerCase();
+  if (platformHint === "windows" || platformHint === "macos" || platformHint === "linux") return platformHint;
+  if (/Windows NT/i.test(ua)) return "windows";
+  if (/Macintosh/i.test(ua)) return "macos";
+  if (/Linux/i.test(ua)) return "linux";
+}
+
+const detectedPlatform = detectPlatform();
+let platform = detectedPlatform;
+let detectedCpu: Cpu | undefined = /\b(?:aarch64|arm64)\b/i.test(ua) ? "arm64" : undefined;
+const chipLabels = {
+  macos: { arm64: ["Apple Silicon", "مک‌های سری M"], x86_64: ["Intel", "مک‌های دارای پردازندهٔ Intel"] },
+  windows: { arm64: ["ARM64", "ویندوز روی پردازنده‌های ARM"], x86_64: ["Intel / AMD", "پردازنده‌های ۶۴ بیتی Intel و AMD"] },
+  linux: { arm64: ["ARM64", "دستگاه‌های مبتنی بر ARM"], x86_64: ["Intel / AMD", "پردازنده‌های x86-64"] },
+};
+
+function assetName(os: Platform, cpu: Cpu, extension: string) {
+  const base = `Shahsavar-2500-${os}-${cpu}`;
+  if (os === "windows") return `${base}-setup.exe`;
+  if (extension === "pkg.tar.zst") {
+    const architecture = cpu === "arm64" ? "aarch64" : "x86_64";
+    return `shahsavar-markdown-reader-2500-${version}-1-${architecture}.pkg.tar.zst`;
+  }
+  return `${base}.${extension}`;
+}
 
 function updateDownload() {
   for (const button of platformButtons) {
     button.setAttribute("aria-pressed", String(button.dataset.os === platform));
   }
-  document.querySelector<HTMLElement>("#format-label")!.hidden = platform !== "linux";
-  document.querySelector<HTMLElement>("#mac-note")!.hidden = platform !== "macos";
+  formatLabel.hidden = platform !== "linux";
+  for (const note of macInstructions) note.hidden = platform !== "macos";
+  packageOptions.hidden = platform === undefined;
+  choosePlatform.hidden = platform !== undefined;
+  if (!platform) return;
   const extension = platform === "windows" ? "exe" : platform === "macos" ? "dmg" : format.value;
-  const base = `Shahsavar-2500-${platform}-${cpu.value}`;
-  let filename = `${base}.${extension}`;
-  if (platform === "windows") filename = `${base}-setup.exe`;
-  if (extension === "pkg.tar.zst") {
-    const architecture = cpu.value === "arm64" ? "aarch64" : "x86_64";
-    filename = `shahsavar-markdown-reader-2500-${version}-1-${architecture}.pkg.tar.zst`;
+  const firstCpu = platform === "macos" ? "arm64" : "x86_64";
+  const first = packages.find(card => card.dataset.cpu === firstCpu)!;
+  if (packageOptions.firstElementChild !== first) packageOptions.prepend(first);
+  for (const card of packages) {
+    const cpu = card.dataset.cpu as Cpu;
+    const [label, description] = chipLabels[platform][cpu];
+    const suggested = platform === detectedPlatform && detectedCpu === cpu;
+    card.querySelector("h3")!.textContent = label;
+    card.querySelector(".chip-description")!.textContent = description;
+    card.querySelector<HTMLElement>(".suggested")!.hidden = !suggested;
+    card.classList.toggle("is-suggested", suggested);
+    const download = card.querySelector("a")!;
+    download.href = `https://github.com/raminmjj/shahsavar-markdown-reader-2500/releases/download/${release}/${assetName(platform, cpu, extension)}`;
+    download.setAttribute("aria-label", `دانلود برای ${label} (.${extension})`);
+    download.querySelector("bdi")!.textContent = `.${extension}`;
+    download.classList.toggle("primary", suggested);
+    download.classList.toggle("secondary", !suggested);
   }
-  download.href = `https://github.com/raminmjj/shahsavar-markdown-reader-2500/releases/download/${release}/${filename}`;
-  download.querySelector("span")!.textContent = `دانلود بستهٔ نصب (${extension})`;
 }
 
 for (const button of platformButtons) {
   button.addEventListener("click", () => {
-    platform = button.dataset.os!;
+    platform = button.dataset.os as Platform;
     updateDownload();
   });
 }
-cpu.addEventListener("change", updateDownload);
 format.addEventListener("change", updateDownload);
 updateDownload();
+
+if (detectedPlatform && hints?.getHighEntropyValues) {
+  hints.getHighEntropyValues(["architecture", "bitness"]).then(({ architecture, bitness }) => {
+    if (bitness !== "64") return;
+    if (architecture === "arm") detectedCpu = "arm64";
+    // macOS may report an Intel browser running under translation on Apple Silicon.
+    if (architecture === "x86" && detectedPlatform !== "macos" && !detectedCpu) detectedCpu = "x86_64";
+    updateDownload();
+  }).catch(() => { /* Keep both packages available without a recommendation. */ });
+}

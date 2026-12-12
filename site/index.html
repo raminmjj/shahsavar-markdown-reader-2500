@@ -84,20 +84,28 @@
       </section>
       <section id="download" class="wrap downloads">
         <div><h2>دانلود مارک‌داون‌خوان شهسوار</h2><p>نسخهٔ <bdi class="version-number">0.4.0</bdi> برای کامپیوتر شما</p>
-          <p class="guide">برای کامپیوترهای Intel و AMD گزینهٔ x86_64 را انتخاب کنید. برای مک‌های سری M و دیگر دستگاه‌های مبتنی بر ARM، گزینهٔ ARM64 مناسب است.</p>
+          <p class="guide">سیستم‌عامل و بستهٔ مناسب پردازنده‌تان را انتخاب کنید. برای مک‌های سری M، بستهٔ Apple Silicon را بگیرید.</p>
           <a class="text-link" href="https://github.com/raminmjj/shahsavar-markdown-reader-2500/releases/latest">همهٔ فایل‌ها و کدهای صحت‌سنجی <i data-lucide="arrow-up-left"></i></a>
         </div>
         <div class="chooser">
           <div class="platforms" role="group" aria-label="سیستم‌عامل" dir="ltr">
-            <button data-os="windows" aria-pressed="true"><i data-lucide="panels-top-left"></i> Windows</button>
-            <button data-os="macos" aria-pressed="false"><i data-lucide="apple"></i> macOS</button>
-            <button data-os="linux" aria-pressed="false"><i data-lucide="terminal"></i> Linux</button>
+            <button type="button" data-os="windows" aria-pressed="false"><i data-lucide="panels-top-left"></i> Windows</button>
+            <button type="button" data-os="macos" aria-pressed="false"><i data-lucide="apple"></i> macOS</button>
+            <button type="button" data-os="linux" aria-pressed="false"><i data-lucide="terminal"></i> Linux</button>
           </div>
-          <div class="fields">
-            <label>معماری پردازنده<select id="cpu" dir="ltr"><option value="x86_64">Intel / AMD · x86_64</option><option value="arm64">ARM64</option></select></label>
-            <label id="format-label" hidden>توزیع و بسته<select id="format" dir="ltr"><option value="deb">Debian · .deb</option><option value="rpm">Fedora · .rpm</option><option value="pkg.tar.zst">Arch · .pkg.tar.zst</option><option value="AppImage">AppImage</option></select></label>
+          <p id="choose-platform">سیستم‌عامل کامپیوتری را که می‌خواهید برنامه را روی آن نصب کنید انتخاب کنید.</p>
+          <label id="format-label" hidden>توزیع و نوع بسته<select id="format" dir="ltr"><option value="deb">Debian · .deb</option><option value="rpm">Fedora · .rpm</option><option value="pkg.tar.zst">Arch · .pkg.tar.zst</option><option value="AppImage">AppImage</option></select></label>
+          <div class="package-options" aria-label="بسته‌ها بر اساس پردازنده" role="group" hidden>
+            <article class="download-package" data-cpu="x86_64">
+              <div><h3 dir="ltr"></h3><p class="chip-description"></p><span class="suggested" hidden>پیشنهادی برای این دستگاه</span></div>
+              <a class="button secondary package-link"><i data-lucide="download" aria-hidden="true"></i>دانلود <bdi></bdi></a>
+            </article>
+            <article class="download-package" data-cpu="arm64">
+              <div><h3 dir="ltr"></h3><p class="chip-description"></p><span class="suggested" hidden>پیشنهادی برای این دستگاه</span></div>
+              <a class="button secondary package-link"><i data-lucide="download" aria-hidden="true"></i>دانلود <bdi></bdi></a>
+            </article>
           </div>
-          <a class="button primary" id="installer" href="https://github.com/raminmjj/shahsavar-markdown-reader-2500/releases/latest"><i data-lucide="download"></i><span>دانلود از GitHub</span></a>
+          <p id="mac-guide" hidden>در منوی اپل، <bdi>About This Mac</bdi> را باز کنید. اگر <bdi>Chip</bdi> با نام تراشهٔ سری M می‌بینید، Apple Silicon را انتخاب کنید. اگر <bdi>Processor</bdi> با نام Intel می‌بینید، بستهٔ Intel را بگیرید.</p>
           <p id="mac-note" hidden>نسخهٔ مک امضای محلی دارد و تأیید رسمی اپل را دریافت نکرده است.</p>
         </div>
       </section>

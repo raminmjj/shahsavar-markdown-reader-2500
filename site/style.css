@@ -100,14 +100,26 @@ h1 em::after { content: ""; position: absolute; width: 92%; height: 13px; border
 .downloads > div > h2, .questions h2 { font-size: clamp(1.8rem, 3vw, 2.6rem); font-weight: 850; }
 .guide { margin-block: 1.3rem; }
 .text-link, .questions a { color: var(--forest); font-weight: 700; }
-.chooser { padding: clamp(18px, 3vw, 35px); background: white; border: 1px solid var(--line); border-radius: 18px; align-self: center; }
-.platforms, .fields { display: flex; gap: 10px; }
+.chooser { display: grid; gap: 1rem; min-width: 0; padding: clamp(14px, 2.8vw, 29px); background: white; border: 1px solid var(--line); border-radius: 18px; align-self: center; }
+.platforms { display: flex; gap: 5px; }
 .platforms { background: #eef2ea; padding: 5px; border-radius: 12px; }
 .platforms button { flex: 1; padding: .75rem 0; border-radius: 9px; font-weight: 650; justify-content: center; }
-.fields { margin: 1.5rem 0; }
-.fields label { flex: 1; min-width: 0; font-size: .9rem; }
-select { display: block; width: 100%; margin-top: 6px; background: white; border: 1px solid #acbdb2; border-radius: 9px; padding: 11px; }
-#mac-note { font-size: .85rem; margin-top: 1rem; }
+.package-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.download-package {
+  display: grid; align-content: space-between; gap: .85rem;
+  padding: clamp(.65rem, 1.35vw, 1.05rem);
+  border: 1px solid var(--line); border-radius: 13px;
+}
+.download-package.is-suggested { border-color: #9abfa9; background: #edf5eb; }
+.download-package h3 { font-size: 1.02rem; font-weight: 800; text-align: right; }
+.download-package .chip-description { font-size: .86rem; }
+.download-package .package-link { min-height: 43px; padding: .5rem .3rem; gap: .35rem; font-size: .89rem; flex-wrap: wrap; }
+.package-link bdi { font-size: .8em; overflow-wrap: anywhere; }
+.suggested { display: inline-block; margin-block-start: .45rem; color: var(--forest); font-size: .76rem; font-weight: 700; }
+#format-label { font-size: .89rem; }
+#format { display: block; width: 100%; margin-top: 6px; background: white; border: 1px solid #acbdb2; border-radius: 9px; padding: 9px; }
+#mac-guide { padding: .6rem .8rem; background: #edf2e8; border-radius: 9px; font-size: .86rem; }
+#mac-note { font-size: .8rem; }
 #mermaid { display: grid; grid-template-columns: 41fr 51fr; align-items: center; gap: 8%; padding-block: 5rem; }
 #mermaid h2 { font-size: clamp(1.7rem, 3vw, 2.45rem); font-weight: 850; }
 #mermaid bdi { color: #22745a; }
@@ -191,7 +203,7 @@ textarea[dir=ltr] { font-family: Consolas, "Vazirmatn Variable", monospace; font
   .reader pre { font-size: .76rem; padding: .8rem; }
   .platforms { gap: 2px; }
   .platforms button { font-size: .85rem; gap: 4px; }
-  .fields { flex-direction: column; }
+  .package-options { grid-template-columns: 1fr; }
   .downloads .button { font-size: .9rem; }
   footer .wrap { font-size: .8rem; }
   dialog { padding: 1rem; }
