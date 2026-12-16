@@ -94,6 +94,42 @@ pub(crate) async fn write_pdf(window: &WebviewWindow, destination: &Path) -> Exp
     Ok(())
 }
 
+#[cfg(target_os = "macos")]
+#[allow(dead_code)]
+async fn capture_webkit_pdf(window: &WebviewWindow, destination: &Path, width: f64, height: f64) -> ExportResult {
+    use block2::RcBlock;
+    use objc2::MainThreadMarker;
+    use objc2_foundation::{NSData, NSError, NSPoint, NSRect, NSSize};
+    use objc2_web_kit::{WKPDFConfiguration, WKWebView};
+
+    let destination = destination.to_owned();
+    let (sender, receiver) = oneshot::channel();
+    window.with_webview(move |view| {
+        let complete = Completion(Rc::new(RefCell::new(Some(sender))));
+        let Some(mtm) = MainThreadMarker::new() else {
+            complete.finish(Err("PDF export requires the AppKit main thread".into()));
+            return;
+        };
+        unsafe {
+            let webview = &*view.inner().cast::<WKWebView>();
+            let settings = WKPDFConfiguration::new(mtm);
+            settings.setRect(NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(width, height)));
+            let callback = RcBlock::new(move |data: *mut NSData, error: *mut NSError| {
+                let result = if let Some(data) = data.as_ref() {
+                    std::fs::write(&destination, data.to_vec()).map_err(|error| error.to_string())
+                } else if let Some(error) = error.as_ref() {
+                    Err(error.localizedDescription().to_string())
+                } else {
+                    Err("WebKit returned no PDF".into())
+                };
+                complete.finish(result);
+            });
+            webview.createPDFWithConfiguration_completionHandler(Some(&settings), &callback);
+        }
+    }).map_err(|error| error.to_string())?;
+    receiver.await.map_err(|_| "PDF renderer closed")?
+}
+
 #[cfg(target_os = "windows")]
 fn start_export(view: PlatformWebview, path: &Path, complete: Completion) -> ExportResult {
     use webview2_com::Microsoft::Web::WebView2::Win32::{

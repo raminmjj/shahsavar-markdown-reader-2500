@@ -18,6 +18,17 @@ if (process.argv[2] === "prepare") {
             eprintln!("PDF QA stage: {stage}");
             return Ok(false);
         }
+        if let Some(dimensions) = name.strip_prefix("QA-CAPTURE:") {
+            let (width, height) = dimensions.split_once('x').ok_or("Missing capture dimensions")?;
+            let width = width.parse::<f64>().map_err(|_| "Invalid capture width")?;
+            let height = height.parse::<f64>().map_err(|_| "Invalid capture height")?;
+            eprintln!("PDF QA: capturing the full document with WebKit");
+            capture_webkit_pdf(&window, Path::new(&path), width, height).await.map_err(|error| {
+                eprintln!("PDF QA capture failed: {error}");
+                error
+            })?;
+            return Ok(true);
+        }
         eprintln!("PDF QA: starting the native print operation");
         if let Err(error) = write_pdf(&window, Path::new(&path)).await {
             eprintln!("PDF QA native export failed: {error}");
@@ -39,6 +50,19 @@ if (desktop) void invoke("export_pdf", { name: "QA: interface initialized" });`)
   inject("src/main.ts", "preview.after(printDocument);", `
     const diagramCount = printDocument.querySelectorAll(".pdf-diagram img").length;
     await invoke("export_pdf", { name: diagramCount === 5 ? "QA: all five Mermaid images prepared" : "QA: one or more diagrams failed" });`);
+  const entry = "src/main.ts";
+  const frontend = readFileSync(entry, "utf8");
+  writeFileSync(entry, frontend.replace('if (await invoke<boolean>("export_pdf", { name })) {', `
+    for (const sheet of document.styleSheets) {
+      for (const rule of sheet.cssRules) {
+        if (rule instanceof CSSMediaRule && rule.media.mediaText === "print") rule.media.mediaText = "all";
+      }
+    }
+    document.body.style.cssText = "width:794px;padding:53px;margin-left:0;margin-right:auto;box-sizing:border-box";
+    window.scrollTo(0, 0);
+    await afterPaint();
+    const height = Math.ceil(document.body.getBoundingClientRect().height);
+    if (await invoke<boolean>("export_pdf", { name: "QA-CAPTURE:794x" + height })) {`));
 } else if (process.argv[2] === "export") {
   const bundleDir = "src-tauri/target/debug/bundle/macos";
   const app = readdirSync(bundleDir).find(name => name.endsWith(".app"));

@@ -29,7 +29,8 @@ gtk = "0.19"
 webkit2gtk = "3.1"
 
 [target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["NSPrintInfo", "NSPrintOperation", "objc2-core-foundation"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["NSArray", "NSDictionary", "NSGeometry", "NSLocale", "NSString", "NSURL"] }
-objc2-web-kit = { version = "0.3", default-features = false, features = ["WKWebView", "objc2-app-kit"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["NSArray", "NSData", "NSDictionary", "NSError", "NSGeometry", "NSLocale", "NSString", "NSURL"] }
+objc2-web-kit = { version = "0.3", default-features = false, features = ["WKWebView", "WKPDFConfiguration", "block2", "objc2-app-kit", "objc2-core-foundation"] }
