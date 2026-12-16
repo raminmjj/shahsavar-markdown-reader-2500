@@ -177,12 +177,43 @@ fn start_export(view: PlatformWebview, path: &Path, complete: Completion) -> Exp
 
 #[cfg(target_os = "macos")]
 fn start_export(view: PlatformWebview, path: &Path, complete: Completion) -> ExportResult {
-    use objc2_app_kit::{
-        NSPrintInfo, NSPrintJobSavingURL, NSPrintSaveJob, NSPrintingPaginationMode,
+    use objc2::{
+        define_class, msg_send, rc::Retained, runtime::Bool, sel, DefinedClass, MainThreadMarker,
+        MainThreadOnly,
     };
-    use objc2_foundation::{NSSize, NSString, NSURL};
+    use objc2_app_kit::{
+        NSPrintInfo, NSPrintJobSavingURL, NSPrintOperation, NSPrintSaveJob, NSPrintingPaginationMode,
+    };
+    use objc2_foundation::{NSObject, NSSize, NSString, NSURL};
     use objc2_web_kit::WKWebView;
+    use std::ffi::c_void;
 
+    struct PrintJob {
+        complete: Completion,
+        _operation: Retained<NSPrintOperation>,
+    }
+
+    define_class!(
+        #[unsafe(super(NSObject))]
+        #[thread_kind = MainThreadOnly]
+        #[ivars = PrintJob]
+        struct PrintDelegate;
+
+        impl PrintDelegate {
+            #[unsafe(method(printDidRun:success:contextInfo:))]
+            fn print_did_run(&self, _operation: &NSPrintOperation, success: Bool, context: *mut c_void) {
+                self.ivars().complete.finish(if success.as_bool() {
+                    Ok(())
+                } else {
+                    Err("AppKit could not write the PDF".into())
+                });
+                // Release the strong reference transferred to this completion callback.
+                drop(unsafe { Retained::from_raw(context.cast::<Self>()) });
+            }
+        }
+    );
+
+    let mtm = MainThreadMarker::new().ok_or("PDF export requires the AppKit main thread")?;
     let path = path.to_str().ok_or("invalid_path")?;
     let info = NSPrintInfo::new();
     let points = 72.0 / 25.4;
@@ -199,20 +230,29 @@ fn start_export(view: PlatformWebview, path: &Path, complete: Completion) -> Exp
     let url = NSURL::fileURLWithPath(&NSString::from_str(path));
     // Tauri provides a live WKWebView here on the AppKit main thread.
     unsafe {
+        info.setJobDisposition(NSPrintSaveJob);
+        info.dictionary().insert(NSPrintJobSavingURL, &url);
         let webview = &*view.inner().cast::<WKWebView>();
+        let window = webview.window().ok_or("The reader window is unavailable")?;
         let operation = webview.printOperationWithPrintInfo(&info);
-        let operation_info = operation.printInfo();
-        operation_info.setJobDisposition(NSPrintSaveJob);
-        operation_info
-            .dictionary()
-            .insert(NSPrintJobSavingURL, &url);
+        let print_view = operation.view().ok_or("The WebKit print view is unavailable")?;
+        print_view.setFrame(webview.bounds());
         operation.setShowsPrintPanel(false);
         operation.setShowsProgressPanel(false);
         operation.setCanSpawnSeparateThread(false);
-        if !operation.runOperation() {
-            return Err("AppKit could not write the PDF".into());
-        }
+        let delegate = PrintDelegate::alloc(mtm).set_ivars(PrintJob {
+            complete,
+            _operation: operation.clone(),
+        });
+        let delegate: Retained<PrintDelegate> = msg_send![super(delegate), init];
+        let context = Retained::into_raw(delegate.clone()).cast::<c_void>();
+        // WKWebView prepares its print pages asynchronously on the AppKit run loop.
+        operation.runOperationModalForWindow_delegate_didRunSelector_contextInfo(
+            &window,
+            Some(&delegate),
+            Some(sel!(printDidRun:success:contextInfo:)),
+            context,
+        );
     }
-    complete.finish(Ok(()));
     Ok(())
 }
