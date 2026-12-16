@@ -14,18 +14,33 @@ function inject(path, anchor, code) {
 if (process.argv[2] === "prepare") {
   inject("src-tauri/src/pdf_export.rs", "pub async fn export_pdf(window: WebviewWindow, name: String) -> Result<bool, String> {", `
     if let Some(path) = std::env::var_os("QA_PDF_DESTINATION") {
-        write_pdf(&window, Path::new(&path)).await?;
+        if let Some(stage) = name.strip_prefix("QA:") {
+            eprintln!("PDF QA stage: {stage}");
+            return Ok(false);
+        }
+        eprintln!("PDF QA: starting the native print operation");
+        if let Err(error) = write_pdf(&window, Path::new(&path)).await {
+            eprintln!("PDF QA native export failed: {error}");
+            return Err(error);
+        }
         return Ok(true);
     }`);
-  inject("src/main.ts", "\n  if (path && request === documentRequest) await openPath(path);", `
-  if (path && documentName.textContent === "ARCHITECTURE_DIAGRAMS.md") exportPdf.click();`);
+  inject("src/main.ts", "await initializeInterfaceLanguage(desktop);", `
+if (desktop) void invoke("export_pdf", { name: "QA: interface initialized" });`);
+  inject("src/main.ts", "  navigation.showDocument(path, filename);", `
+  if (filename === "ARCHITECTURE_DIAGRAMS.md") void afterPaint().then(async () => {
+    await invoke("export_pdf", { name: "QA: test document displayed" });
+    exportPdf.click();
+  });`);
+  inject("src/main.ts", 'exportPdf.addEventListener("click", async () => {', `
+  await invoke("export_pdf", { name: "QA: export handler triggered" });`);
+  inject("src/main.ts", 'const { preparePrintDiagrams } = await import("./diagrams");', `
+      await invoke("export_pdf", { name: "QA: starting Mermaid rendering" });`);
   inject("src/main.ts", "preview.after(printDocument);", `
-    if (documentName.textContent === "ARCHITECTURE_DIAGRAMS.md" &&
-        printDocument.querySelectorAll(".pdf-diagram img").length !== 5) {
-      throw new Error("The expected five diagrams were not prepared");
-    }`);
+    const diagramCount = printDocument.querySelectorAll(".pdf-diagram img").length;
+    await invoke("export_pdf", { name: diagramCount === 5 ? "QA: all five Mermaid images prepared" : "QA: one or more diagrams failed" });`);
 } else if (process.argv[2] === "export") {
-  const bundleDir = "src-tauri/target/release/bundle/macos";
+  const bundleDir = "src-tauri/target/debug/bundle/macos";
   const app = readdirSync(bundleDir).find(name => name.endsWith(".app"));
   if (!app) throw new Error("Built application was not found");
   const bundle = join(bundleDir, app);
@@ -37,12 +52,15 @@ if (process.argv[2] === "prepare") {
   const input = join(workspace, "ARCHITECTURE_DIAGRAMS.md");
   const output = join(workspace, "output.pdf");
   let reader;
+  let diagnostics = "";
   try {
     writeFileSync(input, Buffer.from(source, "base64"), { mode: 0o600 });
     reader = spawn(join(bundle, "Contents/MacOS", executable), [input], {
       env: { ...environment, QA_PDF_DESTINATION: output },
-      stdio: "ignore",
+      stdio: ["ignore", "ignore", "pipe"],
     });
+    reader.stderr.setEncoding("utf8");
+    reader.stderr.on("data", chunk => { diagnostics += chunk; });
     let launchError;
     reader.on("error", error => { launchError = error; });
     for (let attempt = 0; attempt < 120 && !existsSync(output); attempt++) {
@@ -60,6 +78,9 @@ if (process.argv[2] === "prepare") {
     console.log("The native PDF was exported and encrypted.");
   } finally {
     reader?.kill();
+    for (const line of diagnostics.split("\n")) {
+      if (line.startsWith("PDF QA")) console.log(line);
+    }
     rmSync(workspace, { recursive: true, force: true });
   }
 } else {

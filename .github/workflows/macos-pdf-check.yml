@@ -30,7 +30,7 @@ jobs:
       - name: Build the native reader with the test driver
         run: |
           node tests/macos-pdf-check.mjs prepare
-          npm run tauri build -- --bundles app --ci -- --locked
+          npm run tauri build -- --debug --bundles app --ci -- --locked
       - name: Export private test document and encrypt the result
         env:
           PDF_FIXTURE: ${{ secrets.MACOS_PDF_CHECK_FIXTURE }}
