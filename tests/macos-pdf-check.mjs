@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 function inject(path, anchor, code) {
-  const contents = readFileSync(path, "utf8");
+  const contents = readFileSync(path, "utf8").replace(/\r\n/g, "\n");
   if (contents.split(anchor).length !== 2) throw new Error("Missing unique test driver insertion point: " + path);
   writeFileSync(path, contents.replace(anchor, anchor + "\n" + code));
 }
@@ -17,7 +17,7 @@ if (process.argv[2] === "prepare") {
         write_pdf(&window, Path::new(&path)).await?;
         return Ok(true);
     }`);
-  inject("src/main.ts", "if (path && request === documentRequest) await openPath(path);", `
+  inject("src/main.ts", "\n  if (path && request === documentRequest) await openPath(path);", `
   if (path && documentName.textContent === "ARCHITECTURE_DIAGRAMS.md") exportPdf.click();`);
   inject("src/main.ts", "preview.after(printDocument);", `
     if (documentName.textContent === "ARCHITECTURE_DIAGRAMS.md" &&
