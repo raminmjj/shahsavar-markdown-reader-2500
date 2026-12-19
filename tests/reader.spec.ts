@@ -159,6 +159,37 @@ test("code scrolls at a narrow width and copies the original snippet", async ({ 
   expect(clipboard.replace(/\r\n/g, "\n")).toBe(code);
 });
 
+test("text blocks open full screen and Escape returns to the same place", async ({ page }) => {
+  await page.setViewportSize({ width: 720, height: 600 });
+  await page.goto("/");
+  const raw = "  نمونهٔ فارسی\n\t English text  \n";
+  await page.locator("#web-file-picker").setInputFiles({
+    name: "text-block.md", mimeType: "text/markdown",
+    buffer: Buffer.from(["# Example", "A paragraph.\n\n".repeat(25), "```text\n" + raw + "```", "```\nUnlabelled\n```", "```js\nconsole.log(1)\n```"].join("\n\n")),
+  });
+  const buttons = page.getByRole("button", { name: "نمایش تمام‌صفحه" });
+  await expect(buttons).toHaveCount(2);
+  const open = buttons.first();
+  await open.scrollIntoViewIfNeeded();
+  const scroll = await page.evaluate(() => window.scrollY);
+  await open.click();
+
+  const dialog = page.getByRole("dialog", { name: "متن تمام‌صفحه" });
+  await expect(dialog).toBeVisible();
+  expect(await dialog.locator("code").textContent()).toBe(raw);
+  await expect(dialog.locator("pre")).toHaveCSS("direction", "ltr");
+  expect(await dialog.boundingBox()).toMatchObject({ x: 0, y: 0, width: 720, height: 600 });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(open).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+
+  await buttons.last().click();
+  await expect(dialog.locator("code")).toHaveText("Unlabelled");
+  await dialog.getByRole("button", { name: "بستن" }).click();
+  await expect(dialog).toBeHidden();
+});
+
 test("a local file opens, and pasted markdown replaces it", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(appName);

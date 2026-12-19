@@ -414,6 +414,8 @@ main { padding: clamp(1.05rem, 4vw, 2.85rem) clamp(.8rem, 4vw, 2.85rem) 4rem; }
 }
 
 .copy-code:hover { background: #314252; }
+.text-block-actions { display: flex; gap: .35rem; }
+.text-block-actions [data-text-fullscreen] { display: grid; place-items: center; }
 .code-view-controls { display: flex; gap: .3rem; }
 .code-view-controls button {
   display: grid;
@@ -552,6 +554,22 @@ dialog {
 
 dialog::backdrop { background: #1a2e2675; }
 dialog h2 { margin: 0 0 .75rem; font-size: 1.2rem; }
+#text-block-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+#text-block-dialog h2 { margin: 0; font: inherit; }
+#text-block-dialog pre { overscroll-behavior: contain; }
+#text-block-dialog pre:focus-visible { outline-offset: -3px; }
 dialog textarea {
   width: 100%;
   min-height: 12rem;

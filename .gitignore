@@ -24,6 +24,7 @@
 !/.github/workflows/packages.yml
 !/.github/workflows/pages.yml
 !/.github/workflows/macos-smoke.yml
+!/.github/workflows/pdf-parity.yml
 
 !/examples/
 /examples/*
@@ -32,6 +33,7 @@
 /tests/*
 !/tests/*.spec.ts
 !/tests/macos-launch-smoke.swift
+!/tests/pdf-parity.mjs
 !/src/
 /src/*
 !/src/*.ts

@@ -9,7 +9,7 @@ type RenderEnvironment = {
   codeBlocks: string[];
   codeOffset: number;
   headingPrefix: string;
-  markdownPreview: boolean;
+  interactiveCodeBlocks: boolean;
   headingCounts: Map<string, number>;
   headingIds: Set<string>;
 };
@@ -77,18 +77,24 @@ function renderCode(source: string, language: string, environment: RenderEnviron
     ? hljs.highlight(source, { language, ignoreIllegals: true }).value
     : markdown.utils.escapeHtml(source);
   const diagram = language === "mermaid" ? ' data-mermaid' : "";
-  const previewControls = environment.markdownPreview && (language === "markdown" || language === "md")
+  const previewControls = environment.interactiveCodeBlocks && (language === "markdown" || language === "md")
     ? `<div class="code-view-controls" role="group" aria-label="حالت نمایش بلوک Markdown" data-en-label="Markdown block view">
         <button type="button" class="copy-code" data-code-view="source" aria-pressed="true" aria-label="نمایش کد" title="نمایش کد" data-en-label="Show code" data-en-title="Show code">&lt;/&gt;</button>
         <button type="button" class="copy-code" data-code-view="preview" aria-pressed="false" aria-label="پیش‌نمایش Markdown" title="پیش‌نمایش Markdown" data-en-label="Preview Markdown" data-en-title="Preview Markdown">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
       </div>` : "";
+  const fullscreen = environment.interactiveCodeBlocks && (!language || language === "text")
+    ? `<button type="button" class="copy-code" data-text-fullscreen="${index}" aria-haspopup="dialog"
+        aria-label="نمایش تمام‌صفحه" title="نمایش تمام‌صفحه" data-en-label="View full screen" data-en-title="View full screen">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg>
+      </button>` : "";
+  const copy = `<button type="button" class="copy-code" data-code-index="${index}" data-en="Copy code" dir="auto">کپی کد</button>`;
   return `<div class="code-block" dir="ltr"${diagram}>
     <div class="code-bar">
       <span>${markdown.utils.escapeHtml(language || "text")}</span>
       ${previewControls}
-      <button type="button" class="copy-code" data-code-index="${index}" data-en="Copy code" dir="auto">کپی کد</button>
+      ${fullscreen ? `<div class="text-block-actions">${fullscreen}${copy}</div>` : copy}
     </div>
     <pre tabindex="0"><code class="hljs">${contents}</code></pre>
   </div>\n`;
@@ -128,13 +134,13 @@ export function headingSlug(text: string): string {
 }
 
 export function renderMarkdown(source: string, {
-  codeOffset = 0, headingPrefix = "heading-", markdownPreview = false,
+  codeOffset = 0, headingPrefix = "heading-", interactiveCodeBlocks = false,
 } = {}) {
   const environment: RenderEnvironment = {
     codeBlocks: [],
     codeOffset,
     headingPrefix,
-    markdownPreview,
+    interactiveCodeBlocks,
     headingCounts: new Map(),
     headingIds: new Set(),
   };

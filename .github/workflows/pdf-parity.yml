@@ -1,0 +1,57 @@
+name: Private PDF parity check
+on:
+  push:
+    branches: [codex/pdf-parity-check]
+permissions:
+  contents: read
+jobs:
+  pdf:
+    name: PDF / ${{ matrix.name }}
+    timeout-minutes: 30
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos-intel, runner: macos-15-intel }
+          - { name: macos-arm64, runner: macos-15 }
+          - { name: windows, runner: windows-2025 }
+          - { name: linux, runner: ubuntu-24.04 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          cache: npm
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev xvfb
+      - run: npm ci
+      - name: Build reader
+        shell: bash
+        run: |
+          node tests/pdf-parity.mjs prepare
+          if [[ "$RUNNER_OS" == 'macOS' ]]; then
+            npm run tauri build -- --debug --bundles app --ci -- --locked
+          else
+            npm run tauri build -- --debug --no-bundle --ci -- --locked
+          fi
+      - name: Create and encrypt native PDF
+        shell: bash
+        env:
+          PDF_FIXTURE: ${{ secrets.MACOS_PDF_CHECK_FIXTURE }}
+        run: |
+          if [[ "$RUNNER_OS" == 'Linux' ]]; then
+            xvfb-run -a node tests/pdf-parity.mjs export
+          else
+            node tests/pdf-parity.mjs export
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: PDF-${{ matrix.name }}
+          path: encrypted-pdf/result.bin
+          retention-days: 1
+          if-no-files-found: error
