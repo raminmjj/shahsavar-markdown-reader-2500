@@ -87,71 +87,71 @@ test("the desktop PDF action invokes native export and handles cancellation", as
 });
 
 for (const platform of ["Macintosh", "Linux"]) {
-test(`${platform} repeats print table headings and restores reading after cancellation`, async ({ page }) => {
-  await page.addInitScript(platform => {
-    Object.defineProperty(navigator, "userAgent", { value: `Mozilla/5.0 (${platform}) AppleWebKit/605.1.15` });
-    Object.assign(window, {
-      isTauri: true,
-      __TAURI_INTERNALS__: {
-        metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main" } },
-        transformCallback: () => 1,
-        invoke: async (command: string, args?: { captureWidth: number; capturePages: [number, number, number, number][] }) => {
-          if (command !== "export_pdf") return null;
-          const printDocument = document.querySelector<HTMLElement>(".pdf-document")!;
-          const ending = printDocument.querySelector("h2:last-of-type")!;
-          const toolbar = document.querySelector<HTMLElement>(".app-bar")!;
-          const pages = args?.capturePages ?? [];
-          const ends = pages.map(([top, height]) => top + height);
-          const cuts = ends.slice(0, -1);
-          const content = [...printDocument.querySelectorAll("tr, .pdf-diagram img")];
-          const pageHeight = (297 - 28) * 96 / 25.4;
-          const continuations = [...printDocument.querySelectorAll("table.pdf-table-continuation")];
-          const headingsRepeated = platform === "Linux"
-            ? continuations.length > 0 && continuations.every(table =>
-              table.querySelector("thead")?.textContent?.includes("Value") &&
-              getComputedStyle(table).breakBefore === "page") &&
-              printDocument.querySelectorAll("tbody tr").length === 45
-            : (
-            args?.captureWidth === document.body.getBoundingClientRect().width &&
-            pages.length > 1 &&
-            pages.some(([, , , headerHeight]) => headerHeight > 0) &&
-            pages.every(([top, height, , headerHeight], i) =>
-              height + headerHeight <= pageHeight + 0.01 && (i === 0 || top === ends[i - 1])) &&
-            ends.at(-1)! >= ending.getBoundingClientRect().bottom &&
-            content.every(element => {
-              const { top, bottom } = element.getBoundingClientRect();
-              return cuts.every(cut => cut <= top || cut >= bottom);
-            }));
-          document.documentElement.dataset.captureVerified = String(
-            headingsRepeated && content.some(element => element.matches("img")) &&
-            getComputedStyle(toolbar).display === "none" &&
-            getComputedStyle(printDocument).display === "block",
-          );
-          return false;
+  test(`${platform} repeats print table headings and restores reading after cancellation`, async ({ page }) => {
+    await page.addInitScript(platform => {
+      Object.defineProperty(navigator, "userAgent", { value: `Mozilla/5.0 (${platform}) AppleWebKit/605.1.15` });
+      Object.assign(window, {
+        isTauri: true,
+        __TAURI_INTERNALS__: {
+          metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main" } },
+          transformCallback: () => 1,
+          invoke: async (command: string, args?: { captureWidth: number; capturePages: [number, number, number, number][] }) => {
+            if (command !== "export_pdf") return null;
+            const printDocument = document.querySelector<HTMLElement>(".pdf-document")!;
+            const ending = printDocument.querySelector("h2:last-of-type")!;
+            const toolbar = document.querySelector<HTMLElement>(".app-bar")!;
+            const pages = args?.capturePages ?? [];
+            const ends = pages.map(([top, height]) => top + height);
+            const cuts = ends.slice(0, -1);
+            const content = [...printDocument.querySelectorAll("tr, .pdf-diagram img")];
+            const pageHeight = (297 - 28) * 96 / 25.4;
+            const continuations = [...printDocument.querySelectorAll("table.pdf-table-continuation")];
+            const headingsRepeated = platform === "Linux"
+              ? continuations.length > 0 && continuations.every(table =>
+                table.querySelector("thead")?.textContent?.includes("Value") &&
+                getComputedStyle(table).breakBefore === "page") &&
+                printDocument.querySelectorAll("tbody tr").length === 45
+              : (
+              args?.captureWidth === document.body.getBoundingClientRect().width &&
+              pages.length > 1 &&
+              pages.some(([, , , headerHeight]) => headerHeight > 0) &&
+              pages.every(([top, height, , headerHeight], i) =>
+                height + headerHeight <= pageHeight + 0.01 && (i === 0 || top === ends[i - 1])) &&
+              ends.at(-1)! >= ending.getBoundingClientRect().bottom &&
+              content.every(element => {
+                const { top, bottom } = element.getBoundingClientRect();
+                return cuts.every(cut => cut <= top || cut >= bottom);
+              }));
+            document.documentElement.dataset.captureVerified = String(
+              headingsRepeated && content.some(element => element.matches("img")) &&
+              getComputedStyle(toolbar).display === "none" &&
+              getComputedStyle(printDocument).display === "block",
+            );
+            return false;
+          },
         },
-      },
+      });
+    }, platform);
+    await page.goto("/");
+    await page.locator("#web-file-picker").setInputFiles({
+      name: "long-document.md",
+      mimeType: "text/markdown",
+      buffer: Buffer.from([
+        "# Document",
+        "A paragraph near the start.\n\n".repeat(16),
+        "```mermaid\ngraph TD\n  Reader --> PDF\n```",
+        "| Key | Value |\n| --- | --- |\n" + "| key | A wrapped row with enough words to exercise the page boundaries. |\n".repeat(45),
+        "## Final section",
+        "This is the end of the document.",
+      ].join("\n\n")),
     });
-  }, platform);
-  await page.goto("/");
-  await page.locator("#web-file-picker").setInputFiles({
-    name: "long-document.md",
-    mimeType: "text/markdown",
-    buffer: Buffer.from([
-      "# Document",
-      "A paragraph near the start.\n\n".repeat(16),
-      "```mermaid\ngraph TD\n  Reader --> PDF\n```",
-      "| Key | Value |\n| --- | --- |\n" + "| key | A wrapped row with enough words to exercise the page boundaries. |\n".repeat(45),
-      "## Final section",
-      "This is the end of the document.",
-    ].join("\n\n")),
+    await page.locator("#more-actions > summary").click();
+    await page.locator("#export-pdf").click();
+    await expect(page.locator("html")).toHaveAttribute("data-capture-verified", "true");
+    await expect(page.locator(".pdf-document")).toHaveCount(0);
+    await expect(page.locator("#preview")).toBeVisible();
+    await expect(page.locator(".app-bar")).toBeVisible();
   });
-  await page.locator("#more-actions > summary").click();
-  await page.locator("#export-pdf").click();
-  await expect(page.locator("html")).toHaveAttribute("data-capture-verified", "true");
-  await expect(page.locator(".pdf-document")).toHaveCount(0);
-  await expect(page.locator("#preview")).toBeVisible();
-  await expect(page.locator(".app-bar")).toBeVisible();
-});
 }
 
 test("PDF renders Mermaid with the reading preference off and includes the end of the document", async ({ page }) => {

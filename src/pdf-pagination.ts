@@ -101,7 +101,7 @@ export function splitLinuxPrintTables(document: HTMLElement, pages: PageSlice[])
     table.classList.add("pdf-table-fragment");
     for (const [index, boundary] of boundaries.entries()) {
       const continuation = table.cloneNode(false) as HTMLTableElement;
-      const continuationBody = body.cloneNode(false);
+      const continuationBody = body.cloneNode(false) as HTMLTableSectionElement;
       continuation.classList.add("pdf-table-continuation");
       continuationBody.append(...rows.slice(boundary, boundaries[index + 1]));
       continuation.append(header.cloneNode(true), continuationBody);
