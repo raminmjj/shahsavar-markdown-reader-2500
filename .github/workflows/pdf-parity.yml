@@ -1,4 +1,4 @@
-name: Private PDF parity check
+name: PDF repeated table header check
 on:
   push:
     branches: [codex/pdf-parity-check]
@@ -15,7 +15,6 @@ jobs:
         include:
           - { name: macos-intel, runner: macos-15-intel }
           - { name: macos-arm64, runner: macos-15 }
-          - { name: windows, runner: windows-2025 }
           - { name: linux, runner: ubuntu-24.04 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -39,10 +38,8 @@ jobs:
           else
             npm run tauri build -- --debug --no-bundle --ci -- --locked
           fi
-      - name: Create and encrypt native PDF
+      - name: Create native PDF from a synthetic table
         shell: bash
-        env:
-          PDF_FIXTURE: ${{ secrets.MACOS_PDF_CHECK_FIXTURE }}
         run: |
           if [[ "$RUNNER_OS" == 'Linux' ]]; then
             xvfb-run -a node tests/pdf-parity.mjs export
@@ -52,6 +49,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: PDF-${{ matrix.name }}
-          path: encrypted-pdf/result.bin
+          path: synthetic-pdf/result.pdf
           retention-days: 1
           if-no-files-found: error

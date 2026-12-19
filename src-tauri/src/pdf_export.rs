@@ -12,6 +12,7 @@ const A4_WIDTH_MM: f64 = 210.0;
 const A4_HEIGHT_MM: f64 = 297.0;
 
 type ExportResult = Result<(), String>;
+type CapturePage = [f64; 4];
 
 #[derive(Clone)]
 #[cfg(not(target_os = "macos"))]
@@ -51,7 +52,7 @@ pub async fn export_pdf(
     window: WebviewWindow,
     name: String,
     capture_width: Option<f64>,
-    capture_pages: Option<Vec<[f64; 2]>>,
+    capture_pages: Option<Vec<CapturePage>>,
 ) -> Result<bool, String> {
     let file = window
         .dialog()
@@ -77,7 +78,7 @@ pub async fn export_pdf(
 pub(crate) async fn write_pdf(
     window: &WebviewWindow,
     destination: &Path,
-    capture: Option<(f64, Vec<[f64; 2]>)>,
+    capture: Option<(f64, Vec<CapturePage>)>,
 ) -> ExportResult {
     let directory = destination.parent().ok_or("invalid_path")?;
     // Generate beside the destination, so a failed export cannot destroy an existing PDF.
@@ -200,21 +201,29 @@ fn start_export(view: PlatformWebview, path: &Path, complete: Completion) -> Exp
 async fn render_macos_pdf(
     window: &WebviewWindow,
     destination: &Path,
-    capture: Option<(f64, Vec<[f64; 2]>)>,
+    capture: Option<(f64, Vec<CapturePage>)>,
 ) -> ExportResult {
     let (width, slices) = capture
         .filter(|(width, slices)| {
             width.is_finite()
                 && *width > 0.0
                 && !slices.is_empty()
-                && slices.iter().all(|[top, height]| {
-                    top.is_finite() && *top >= 0.0 && height.is_finite() && *height > 0.0
+                && slices.iter().all(|slice| {
+                    slice.iter().all(|value| value.is_finite() && *value >= 0.0) && slice[1] > 0.0
                 })
         })
         .ok_or("Invalid PDF page bounds")?;
     let mut pages = Vec::with_capacity(slices.len());
-    for [top, height] in slices {
-        pages.push(capture_macos_page(window, width, top, height).await?);
+    for [top, height, header_top, header_height] in slices {
+        let header = if header_height > 0.0 {
+            Some(capture_macos_page(window, width, header_top, header_height).await?)
+        } else {
+            None
+        };
+        pages.push((
+            header,
+            capture_macos_page(window, width, top, height).await?,
+        ));
     }
     let destination = destination.to_owned();
     tauri::async_runtime::spawn_blocking(move || assemble_macos_pages(&destination, pages))
@@ -275,7 +284,10 @@ async fn capture_macos_page(
 }
 
 #[cfg(target_os = "macos")]
-fn assemble_macos_pages(destination: &Path, pages: Vec<Vec<u8>>) -> ExportResult {
+fn assemble_macos_pages(
+    destination: &Path,
+    pages: Vec<(Option<Vec<u8>>, Vec<u8>)>,
+) -> ExportResult {
     use objc2_core_foundation::{CFData, CGPoint, CGRect, CGSize, CFURL};
     use objc2_core_graphics::{
         CGContext, CGDataProvider, CGPDFBox, CGPDFContextBeginPage, CGPDFContextClose,
@@ -292,8 +304,14 @@ fn assemble_macos_pages(destination: &Path, pages: Vec<Vec<u8>>) -> ExportResult
         .ok_or("Could not create the PDF file")?;
     let output = Some(&*context);
 
-    for bytes in pages {
-        let data = CFData::from_bytes(&bytes);
+    fn draw_section(
+        output: Option<&CGContext>,
+        width: f64,
+        margin: f64,
+        top: f64,
+        bytes: &[u8],
+    ) -> Result<f64, String> {
+        let data = CFData::from_bytes(bytes);
         let provider =
             CGDataProvider::with_cf_data(Some(&data)).ok_or("Invalid WebKit PDF data")?;
         let document =
@@ -303,15 +321,23 @@ fn assemble_macos_pages(destination: &Path, pages: Vec<Vec<u8>>) -> ExportResult
         if bounds.size.width <= 0.0 || bounds.size.height <= 0.0 {
             return Err("Invalid WebKit PDF page size".into());
         }
-        let scale = (width / bounds.size.width).min((height - 2.0 * margin) / bounds.size.height);
-        unsafe { CGPDFContextBeginPage(output, None) };
+        let scale = (width / bounds.size.width).min((top - margin) / bounds.size.height);
+        let bottom = top - bounds.size.height * scale;
         CGContext::save_g_state(output);
-        CGContext::translate_ctm(output, 0.0, height - margin - bounds.size.height * scale);
+        CGContext::translate_ctm(output, 0.0, bottom);
         CGContext::scale_ctm(output, scale, scale);
         CGContext::translate_ctm(output, -bounds.origin.x, -bounds.origin.y);
         CGContext::clip_to_rect(output, bounds);
         CGContext::draw_pdf_page(output, Some(&page));
         CGContext::restore_g_state(output);
+        Ok(bottom)
+    }
+    for (header, bytes) in pages {
+        unsafe { CGPDFContextBeginPage(output, None) };
+        let mut top = height - margin;
+        for bytes in header.iter().chain(std::iter::once(&bytes)) {
+            top = draw_section(output, width, margin, top, bytes)?;
+        }
         CGPDFContextEndPage(output);
     }
     CGPDFContextClose(output);

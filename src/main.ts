@@ -3,7 +3,7 @@ import "highlight.js/styles/github-dark.css";
 import "./style.css";
 import "./pdf-print-font.css";
 import pdfLayout from "./pdf-layout.css?raw";
-import { pdfPageSlices } from "./pdf-pagination";
+import { pdfPageSlices, splitLinuxPrintTables } from "./pdf-pagination";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -38,6 +38,7 @@ const savePasted = byId<HTMLButtonElement>("save-pasted");
 const exportPdf = byId<HTMLButtonElement>("export-pdf");
 const desktop = isTauri();
 const macPdf = desktop && /\bMacintosh\b/i.test(navigator.userAgent);
+const linuxPdf = desktop && /\bLinux\b/i.test(navigator.userAgent);
 const pdfStyles = document.createElement("style");
 pdfStyles.media = "print";
 pdfStyles.textContent = pdfLayout;
@@ -420,21 +421,26 @@ exportPdf.addEventListener("click", async () => {
       window.print();
       return;
     }
-    if (/\bLinux\b/i.test(navigator.userAgent)) {
+    if (linuxPdf) {
       // Skia in WebKitGTK loses some Persian characters in the PDF text layer with Vazirmatn.
       document.documentElement.dataset.linuxPdf = "";
       await document.fonts.load('14px "Shahsavar PDF Arabic"', "آزمایش فارسی");
     }
     let captureWidth: number | undefined;
-    let capturePages: [number, number][] | undefined;
-    if (macPdf) {
-      document.documentElement.dataset.macosPdf = "";
+    let capturePages: ReturnType<typeof pdfPageSlices> | undefined;
+    if (macPdf || linuxPdf) {
+      document.documentElement.dataset.webkitPdf = "";
       pdfStyles.media = "all";
       window.scrollTo(0, 0);
       await afterPaint();
       await document.fonts.ready;
-      captureWidth = document.body.getBoundingClientRect().width;
-      capturePages = pdfPageSlices(printDocument);
+      const pages = pdfPageSlices(printDocument);
+      if (macPdf) {
+        captureWidth = document.body.getBoundingClientRect().width;
+        capturePages = pages;
+      } else {
+        splitLinuxPrintTables(printDocument, pages);
+      }
     }
     if (await invoke<boolean>("export_pdf", { name, captureWidth, capturePages })) {
       notify(text("فایل PDF ذخیره شد.", "PDF saved."));
@@ -446,9 +452,9 @@ exportPdf.addEventListener("click", async () => {
     console.error("PDF export failed", error);
   } finally {
     printDocument.remove();
-    if (macPdf) {
+    if (macPdf || linuxPdf) {
       pdfStyles.media = "print";
-      delete document.documentElement.dataset.macosPdf;
+      delete document.documentElement.dataset.webkitPdf;
       window.scrollTo(scroll.x, scroll.y);
     }
     delete document.documentElement.dataset.linuxPdf;

@@ -1,4 +1,3 @@
-import { createCipheriv, randomBytes } from "node:crypto";
 import { spawn, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -26,7 +25,7 @@ if (process.argv[2] === "prepare") {
         return Ok(true);
     }`);
   inject("src/main.ts", "  navigation.showDocument(path, filename);", `
-  if (filename === "ARCHITECTURE_DIAGRAMS.md") void afterPaint().then(() => exportPdf.click());`);
+  if (filename === "TABLE_SMOKE.md") void afterPaint().then(() => exportPdf.click());`);
   inject("src/main.ts", "    preview.after(printDocument);", `
     const diagramCount = printDocument.querySelectorAll(".pdf-diagram img").length;
     await invoke("export_pdf", { name: "QA: Mermaid images prepared " + diagramCount });`);
@@ -40,17 +39,24 @@ if (process.argv[2] === "prepare") {
     const binary = execFileSync("plutil", ["-extract", "CFBundleExecutable", "raw", "-o", "-", join(bundle, "Contents/Info.plist")], {encoding: "utf8"}).trim();
     executable = join(bundle, "Contents/MacOS", binary);
   }
-  const { PDF_FIXTURE: secret, ...environment } = process.env;
-  if (!secret) throw new Error("The private fixture secret is unavailable");
-  const { source, key } = JSON.parse(secret);
+  const source = [
+    "# PDF table smoke test",
+    "This document contains a synthetic table for verifying page continuation.",
+    "| Sample identifier | Expected result |\n| --- | --- |\n" +
+      Array.from({ length: 95 }, (_, index) =>
+        "| ROW-" + String(index + 1).padStart(3, "0") + " | " +
+        "Each sample row has enough text to wrap and must stay readable. |").join("\n"),
+    "## End of sample",
+    "FINAL-SENTENCE-VERIFIED",
+  ].join("\n\n");
   const workspace = mkdtempSync(join(tmpdir(), "shahsavar-pdf-"));
-  const input = join(workspace, "ARCHITECTURE_DIAGRAMS.md");
+  const input = join(workspace, "TABLE_SMOKE.md");
   const output = join(workspace, "output.pdf");
   let reader;
   let diagnostics = "";
   try {
-    writeFileSync(input, Buffer.from(source, "base64"), { mode: 0o600 });
-    reader = spawn(executable, [input], {env: { ...environment, QA_PDF_DESTINATION: output }, stdio: ["ignore", "ignore", "pipe"]});
+    writeFileSync(input, source, { mode: 0o600 });
+    reader = spawn(executable, [input], {env: { ...process.env, QA_PDF_DESTINATION: output }, stdio: ["ignore", "ignore", "pipe"]});
     reader.stderr.setEncoding("utf8");
     reader.stderr.on("data", chunk => { diagnostics += chunk; });
     let launchError;
@@ -62,11 +68,8 @@ if (process.argv[2] === "prepare") {
     if (!existsSync(output)) throw new Error("The native PDF export did not finish in 120 seconds");
     const pdf = readFileSync(output);
     if (pdf.subarray(0, 5).toString() !== "%PDF-") throw new Error("The export is missing the PDF signature");
-    const iv = randomBytes(12);
-    const cipher = createCipheriv("aes-256-gcm", Buffer.from(key, "hex"), iv);
-    const encrypted = Buffer.concat([cipher.update(pdf), cipher.final()]);
-    mkdirSync("encrypted-pdf", { recursive: true });
-    writeFileSync("encrypted-pdf/result.bin", Buffer.concat([iv, cipher.getAuthTag(), encrypted]));
+    mkdirSync("synthetic-pdf", { recursive: true });
+    writeFileSync("synthetic-pdf/result.pdf", pdf);
   } finally {
     reader?.kill();
     for (const line of diagnostics.split("\n")) if (line.startsWith("QA:")) console.log(line);
