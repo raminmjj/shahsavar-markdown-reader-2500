@@ -1,12 +1,12 @@
 type Span = [top: number, bottom: number];
 type PageSlice = [top: number, height: number, headerTop: number, headerHeight: number];
 
-export function pdfPageSlices(document: HTMLElement): PageSlice[] {
+export function pdfPageSlices(document: HTMLElement, reserveMillimeters = 0): PageSlice[] {
   const bounds = document.getBoundingClientRect();
   const scrollY = window.scrollY;
   const top = bounds.top + scrollY;
   const bottom = Math.max(top + 1, bounds.bottom + scrollY);
-  const pageHeight = (297 - 2 * 14) * 96 / 25.4;
+  const pageHeight = (297 - 2 * 14 - reserveMillimeters) * 96 / 25.4;
   const spans: Span[] = [];
   const tables = [...document.querySelectorAll("table")].flatMap(table => {
     const header = table.tHead?.getBoundingClientRect();

@@ -434,7 +434,8 @@ exportPdf.addEventListener("click", async () => {
       window.scrollTo(0, 0);
       await afterPaint();
       await document.fonts.ready;
-      const pages = pdfPageSlices(printDocument);
+      // GTK rounds grid rows differently during printing than during screen layout.
+      const pages = pdfPageSlices(printDocument, linuxPdf ? 3 : 0);
       if (macPdf) {
         captureWidth = document.body.getBoundingClientRect().width;
         capturePages = pages;
