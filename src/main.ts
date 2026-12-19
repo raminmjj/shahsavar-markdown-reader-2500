@@ -434,8 +434,9 @@ exportPdf.addEventListener("click", async () => {
       window.scrollTo(0, 0);
       await afterPaint();
       await document.fonts.ready;
-      // GTK rounds grid rows differently during printing than during screen layout.
-      const pages = pdfPageSlices(printDocument, linuxPdf ? 3 : 0);
+      // GTK can print a grid fragment taller than its screen measurement.
+      // Leave space for that difference so the driver does not split it again.
+      const pages = pdfPageSlices(printDocument, linuxPdf ? 18 : 0);
       if (macPdf) {
         captureWidth = document.body.getBoundingClientRect().width;
         capturePages = pages;
