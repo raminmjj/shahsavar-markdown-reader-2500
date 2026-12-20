@@ -60,8 +60,13 @@ jobs:
       - run: npm run tauri android init -- --ci
       - run: node src-tauri/android/prepare.mjs
       - run: npm run tauri icon -- src-tauri/icon-source.svg
-      - run: npm run tauri android build -- --debug --apk --target ${{ matrix.target }}
-      - name: Verify APK architecture and debug signature
+      - name: Build an optimized APK with Android test signing
+        env:
+          CARGO_PROFILE_DEV_OPT_LEVEL: s
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_PROFILE_DEV_STRIP: symbols
+        run: npm run tauri android build -- --debug --apk --target ${{ matrix.target }}
+      - name: Verify APK architecture, signature and debug sections
         env:
           EXPECTED_ABI: ${{ matrix.abi }}
           ARTIFACT_CPU: ${{ matrix.artifact }}
@@ -74,9 +79,17 @@ jobs:
           abi=$(unzip -Z1 "$apk" | awk -F/ '$1 == "lib" && $3 ~ /\.so$/ {print $2}' | sort -u)
           printf 'APK ABI: %s\n' "$abi"
           test "$abi" = "$EXPECTED_ABI"
+          readelf=$(find "$NDK_HOME/toolchains/llvm/prebuilt" -name llvm-readelf -print -quit)
+          unzip -p "$apk" "lib/$abi/libmarkdown_reader_lib.so" > "$RUNNER_TEMP/markdown-reader.so"
+          sections=$("$readelf" --section-headers --wide "$RUNNER_TEMP/markdown-reader.so")
+          if grep -Eq '\.(z?debug[^[:space:]]*|symtab)[[:space:]]' <<< "$sections"; then
+            echo 'Unexpected debug sections or symbol table in APK'
+            exit 1
+          fi
+          printf 'APK size: %s bytes\n' "$(stat -c %s "$apk")"
           if [[ "$ARTIFACT_CPU" != x86_64 ]]; then
             mkdir -p out
-            cp "$apk" "out/Shahsavar-2500-android-$ARTIFACT_CPU-debug.apk"
+            cp "$apk" "out/Shahsavar-2500-android-$ARTIFACT_CPU-test-optimized.apk"
           fi
       - name: Test Open With on Android Emulator
         if: matrix.target == 'x86_64'
@@ -85,7 +98,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.target != 'x86_64'
         with:
-          name: shahsavar-android-${{ matrix.artifact }}-debug
+          name: shahsavar-android-${{ matrix.artifact }}-test-optimized
           path: out/*.apk
           compression-level: 0
           if-no-files-found: error
