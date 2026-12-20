@@ -115,7 +115,8 @@ function installViewer(block: HTMLElement, image: HTMLImageElement, svg: string,
     setExpandLabel(false);
     expand.focus();
   };
-  for (const format of ["svg", "png"] as const) {
+  const formats = document.documentElement.classList.contains("android") ? [] : ["svg", "png"] as const;
+  for (const format of formats) {
     const save = button(format.toUpperCase(), async () => {
       save.disabled = true;
       try {

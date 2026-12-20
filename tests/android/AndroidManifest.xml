@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="ir.markdownreader.fixture">
+    <application android:label="Markdown Open With fixture">
+        <activity android:name=".OpenWithFixture" android:exported="true" />
+        <provider android:name=".OpenWithFixture$Documents"
+            android:authorities="ir.markdownreader.fixture.documents"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

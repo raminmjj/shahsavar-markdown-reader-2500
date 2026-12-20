@@ -591,3 +591,14 @@ html[lang="en"] dialog textarea:placeholder-shown { direction: ltr; }
 [data-show-math] [data-math-rendered] > :last-child { display: inline; }
 
 @page { size: A4; margin: 14mm; }
+
+@media (max-width: 650px), (max-height: 500px) {
+  .android .app-bar {
+    position: relative;
+    padding: max(.6rem, env(safe-area-inset-top)) .75rem .6rem;
+    gap: .5rem;
+  }
+  .android .brand { display: none; }
+  .android .toolbar { gap: .4rem; }
+  .android .toolbar .button { min-height: 44px; }
+}

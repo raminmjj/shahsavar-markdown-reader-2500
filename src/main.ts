@@ -36,7 +36,16 @@ const fileInput = byId<HTMLInputElement>("web-file-picker");
 const dropOverlay = byId("drop-overlay");
 const savePasted = byId<HTMLButtonElement>("save-pasted");
 const exportPdf = byId<HTMLButtonElement>("export-pdf");
-const desktop = isTauri();
+const native = isTauri();
+const android = native && /\bAndroid\b/i.test(navigator.userAgent);
+const desktop = native && !android;
+if (android) {
+  // Document providers may not advertise a MIME type for Markdown.
+  // openBrowserFile validates the extension before reading the selected file.
+  fileInput.removeAttribute("accept");
+  exportPdf.hidden = true;
+  document.documentElement.classList.add("android");
+}
 const macPdf = desktop && /\bMacintosh\b/i.test(navigator.userAgent);
 const linuxPdf = desktop && /\bLinux\b/i.test(navigator.userAgent);
 const pdfStyles = document.createElement("style");
@@ -125,7 +134,7 @@ function showDocument(source: string, filename?: string, path?: string) {
   automaticDirections = detectReadingDirections(preview);
   applyDirection();
   pastedSource = filename === undefined ? source : undefined;
-  savePasted.hidden = pastedSource === undefined;
+  savePasted.hidden = android || pastedSource === undefined;
   exportPdf.disabled = pdfExportInProgress;
   if (filename === undefined) setText(documentName, "متن چسبانده‌شده", "Pasted text");
   else {
@@ -201,7 +210,7 @@ async function copyCode(button: HTMLButtonElement) {
   const code = codeBlocks[Number(button.dataset.codeIndex)];
   if (code === undefined) return;
   try {
-    if (desktop) await writeText(code);
+    if (native) await writeText(code);
     else await navigator.clipboard.writeText(code);
     notify(text("کد کپی شد.", "Code copied."));
   } catch {
@@ -262,7 +271,7 @@ async function followLink(href: string, context?: HTMLElement) {
   }
 
   try {
-    if (desktop) await openUrl(href);
+    if (native) await openUrl(href);
     else window.open(href, "_blank", "noopener,noreferrer");
   } catch {
     notify(text("باز کردن پیوند ممکن نشد.", "Could not open the link."), true);
@@ -491,7 +500,7 @@ savePasted.addEventListener("click", async () => {
 openUpdate.addEventListener("click", openAbout);
 for (const link of [byId<HTMLAnchorElement>("about-website"), updateDownload]) {
   link.addEventListener("click", (event) => {
-    if (!desktop) return;
+    if (!native) return;
     event.preventDefault();
     if (link.href) void followLink(link.href);
   });
@@ -613,4 +622,39 @@ if (desktop) {
     const file = event.dataTransfer?.files[0];
     if (file) void openBrowserFile(file);
   });
+}
+
+if (android) {
+  let queuedRequest: number | undefined;
+  let draining = false;
+  const receive = async () => {
+    queuedRequest = documentRequest;
+    if (draining) return;
+    draining = true;
+    try {
+      while (queuedRequest !== undefined) {
+        const request: number = queuedRequest;
+        queuedRequest = undefined;
+        try {
+          const file = await invoke<string[]>("take_markdown");
+          if (request !== documentRequest || !file.length) continue;
+          if (file.length !== 2) {
+            notify(text("یک فایل با پسوند ‎.md یا ‎.markdown انتخاب کنید.", "Choose a .md or .markdown file."), true);
+            continue;
+          }
+          showDocument(file[1], file[0]);
+          // Keep the queued notification after our own document change.
+          if (queuedRequest === request) queuedRequest = documentRequest;
+        } catch {
+          if (request === documentRequest) {
+            notify(text("خواندن فایل ممکن نشد.", "Could not read the file."), true);
+          }
+        }
+      }
+    } finally {
+      draining = false;
+    }
+  };
+  window.addEventListener("markdown-intent", receive);
+  void receive();
 }
