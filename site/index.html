@@ -5,7 +5,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#faf9f2">
-    <meta name="description" content="مارک‌داون‌خوان شهسوار، برنامهٔ رایگان و متن‌باز برای خواندن فارسی، انگلیسی و کد. با متن خودتان امتحان کنید و نسخهٔ ویندوز، مک یا لینوکس را بگیرید.">
+    <meta name="description" content="مارک‌داون‌خوان شهسوار، برنامهٔ رایگان و متن‌باز برای خواندن فارسی، انگلیسی و کد. برای ویندوز، مک و لینوکس، همراه با نسخهٔ آزمایشی اندروید.">
     <title>مارک‌داون‌خوان شهسوار | معرفی و دانلود</title>
     <link rel="icon" href="../src-tauri/icon-source.svg">
   </head>
@@ -27,7 +27,7 @@
             <a class="button primary" href="#download"><i data-lucide="download"></i>دانلود رایگان</a>
             <button class="button secondary try" type="button"><i data-lucide="text-cursor-input"></i>با متن خودتان امتحان کنید</button>
           </div>
-          <div class="availability"><i data-lucide="monitor"></i><bdi dir="ltr">Windows · macOS · Linux</bdi><span>متن‌باز با مجوز MIT</span></div>
+          <div class="availability"><i data-lucide="monitor"></i><bdi dir="ltr">Windows · macOS · Linux</bdi><a class="text-link" href="#android-download">اندروید آزمایشی</a><span>متن‌باز با مجوز MIT</span></div>
         </div>
         <div class="stage">
           <div class="halo" aria-hidden="true"></div>
@@ -129,6 +129,26 @@
           </div>
           <p id="mac-guide" hidden>در منوی اپل، <bdi>About This Mac</bdi> را باز کنید. اگر <bdi>Chip</bdi> با نام تراشهٔ سری M می‌بینید، Apple Silicon را انتخاب کنید. اگر <bdi>Processor</bdi> با نام Intel می‌بینید، بستهٔ Intel را بگیرید.</p>
           <p id="mac-note" hidden>نسخهٔ مک امضای محلی دارد و تأیید رسمی اپل را دریافت نکرده است.</p>
+        </div>
+      </section>
+      <section id="android-download" class="wrap downloads" aria-labelledby="android-download-title">
+        <div>
+          <h2 id="android-download-title">نسخهٔ آزمایشی اندروید</h2>
+          <p>با «باز کردن با» در مدیر فایل، سندهای <bdi dir="ltr">.md</bdi> و <bdi dir="ltr">.markdown</bdi> را در شهسوار بخوانید.</p>
+          <p class="guide">برای بیشتر گوشی‌های امروزی، بستهٔ ۶۴ بیتی را بگیرید. بستهٔ ۳۲ بیتی برای دستگاه‌های <bdi>ARMv7</bdi> است.</p>
+          <a class="text-link" href="https://github.com/raminmjj/shahsavar-markdown-reader-2500/releases/tag/android-test-0.9.0.1">یادداشت انتشار و کدهای صحت‌سنجی <i data-lucide="arrow-up-left" aria-hidden="true"></i></a>
+        </div>
+        <div class="chooser">
+          <div class="package-options" aria-label="بسته‌های اندروید بر اساس پردازنده" role="group">
+            <article class="download-package">
+              <div><h3 dir="ltr">ARM64</h3><p class="chip-description">۶۴ بیتی · ۱۶٫۹۶ مگابایت</p></div>
+              <a class="button secondary package-link" aria-label="دانلود APK برای ARM64" href="https://github.com/raminmjj/shahsavar-markdown-reader-2500/releases/download/android-test-0.9.0.1/Shahsavar-2500-android-arm64-test-optimized.apk"><i data-lucide="download" aria-hidden="true"></i>دانلود <bdi>APK</bdi></a>
+            </article>
+            <article class="download-package">
+              <div><h3 dir="ltr">ARMv7</h3><p class="chip-description">۳۲ بیتی · ۱۴٫۸۸ مگابایت</p></div>
+              <a class="button secondary package-link" aria-label="دانلود APK برای ARMv7" href="https://github.com/raminmjj/shahsavar-markdown-reader-2500/releases/download/android-test-0.9.0.1/Shahsavar-2500-android-armv7-test-optimized.apk"><i data-lucide="download" aria-hidden="true"></i>دانلود <bdi>APK</bdi></a>
+            </article>
+          </div>
         </div>
       </section>
       <section class="wrap questions" id="faq">
