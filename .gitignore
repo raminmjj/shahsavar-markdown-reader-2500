@@ -37,6 +37,7 @@
 !/tests/android/AndroidManifest.xml
 !/tests/android/OpenWithFixture.java
 !/tests/android/open-with.sh
+!/tests/android/toolbar-smoke.mjs
 !/tests/macos-launch-smoke.swift
 !/src/
 /src/*

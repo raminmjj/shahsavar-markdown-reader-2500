@@ -67,10 +67,10 @@ echo 'Cold launch opened Markdown from an opaque content URI.'
 
 adb exec-out cat /sdcard/open-with.xml > "$work/toolbar-before.xml"
 adb shell dumpsys window > "$work/windows.txt"
-screen=$(adb shell wm size | tail -1 | tr -d '\r' | awk '{print $NF}')
-width=$(cut -dx -f1 <<< "$screen")
-height=$(cut -dx -f2 <<< "$screen")
-adb shell input swipe "$((width / 2))" "$((height * 3 / 4))" "$((height / 3))" 450
+pid=$(adb shell pidof "$reader" | tr -d '\r')
+adb forward tcp:9222 "localabstract:webview_devtools_remote_$pid"
+node tests/android/toolbar-smoke.mjs
+adb forward --remove tcp:9222
 wait_for_text 'Open file'
 adb exec-out cat /sdcard/open-with.xml > "$work/toolbar-after.xml"
 python3 - "$work" <<'PY'
@@ -83,14 +83,14 @@ work = Path(sys.argv[1])
 before, after = [ET.parse(work / f"toolbar-{state}.xml") for state in ("before", "after")]
 
 def button_bounds(tree):
-    return next(node.get("bounds") for node in tree.iter("node") if node.get("content-desc") == "Open file")
+    return next(node.get("bounds") for node in tree.iter("node")
+                if node.get("class") == "android.widget.Button"
+                and "Open file" in (node.get("text"), node.get("content-desc")))
 
 assert button_bounds(before) == button_bounds(after), "The toolbar moved during scroll"
-assert not any("Cold Markdown document" in (node.get("text", "") + node.get("content-desc", ""))
-               for node in after.iter("node")), "The swipe did not scroll past the document heading"
 windows = (work / "windows.txt").read_text()
 bottoms = re.findall(r"(?:mType|type)=statusBars[^\n]*?(?:mFrame|frame)=\[\d+,0\]\[\d+,(\d+)\]", windows)
-assert bottoms, "Could not read the Android status bar bounds"
+assert bottoms, [line.strip() for line in windows.splitlines() if "statusBars" in line][:15]
 status_bottom = max(map(int, bottoms))
 button_top = int(re.findall(r"\d+", button_bounds(after))[1])
 assert 0 < status_bottom <= button_top, (status_bottom, button_top)

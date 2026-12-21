@@ -100,7 +100,7 @@ test("reading settings change appearance and persist across reloads", async ({ p
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   await page.getByRole("button", { name: "خواندن سند نمونه" }).click();
-  const settings = page.getByText("تنظیمات خواندن", { exact: true });
+  const settings = page.locator("#reading-settings > summary");
   const theme = page.getByLabel("تم", { exact: true });
   const alignment = page.getByLabel("تراز متن");
   const fontSize = page.getByRole("slider", { name: "اندازهٔ فونت" });
