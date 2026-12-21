@@ -19,8 +19,8 @@
       "minHeight": 480
     }],
     "security": {
-      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost https://api.github.com/repos/raminmjj/shahsavar-markdown-reader-2500/releases/latest; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'",
-      "devCsp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost ws://127.0.0.1:17342 https://api.github.com/repos/raminmjj/shahsavar-markdown-reader-2500/releases/latest; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'"
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost https://api.github.com/repos/raminmjj/shahsavar-markdown-reader-2500/releases/latest https://api.github.com/repos/raminmjj/shahsavar-markdown-reader-2500/releases; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'",
+      "devCsp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost ws://127.0.0.1:17342 https://api.github.com/repos/raminmjj/shahsavar-markdown-reader-2500/releases/latest https://api.github.com/repos/raminmjj/shahsavar-markdown-reader-2500/releases; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'"
     }
   },
   "bundle": {

@@ -12,10 +12,20 @@
         <span dir="ltr">Shahsavar Markdown Reader 2500</span>
       </div>
       <div class="toolbar">
-        <button id="open-file" class="button primary" type="button" data-en="Open file">باز کردن فایل</button>
+        <div class="android-toolbar-title" hidden>
+          <strong id="android-file-name" dir="auto" data-en="No document open">سندی باز نیست</strong>
+          <small data-en="Shahsavar Markdown Reader">مارک‌داون‌خوان شهسوار</small>
+        </div>
+        <button id="open-file" class="button primary" type="button">
+          <svg class="android-action-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 20H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v3M2 17l3-6h15a2 2 0 0 1 2 2l-2 7"/></svg>
+          <span class="action-label" data-en="Open file">باز کردن فایل</span>
+        </button>
         <button id="paste-text" class="button secondary" type="button" data-en="Paste text">چسباندن متن</button>
         <button id="open-recent" class="button secondary" type="button" aria-haspopup="dialog" hidden data-en="Recent files">فایل‌های اخیر</button>
-        <button id="toggle-contents" class="button secondary" type="button" aria-controls="document-contents" aria-expanded="false" hidden data-en="Contents">فهرست مطالب</button>
+        <button id="toggle-contents" class="button secondary" type="button" aria-controls="document-contents" aria-expanded="false" hidden>
+          <svg class="android-action-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" hidden><path d="M4 5h16M8 12h12m-8 7h8M4 11v8h3"/></svg>
+          <span class="action-label" data-en="Contents">فهرست مطالب</span>
+        </button>
         <fieldset class="direction-control">
           <legend class="visually-hidden" data-en="Document direction">جهت متن سند</legend>
           <label><input type="radio" name="direction" value="auto" checked /><span data-en="Auto">خودکار</span></label>
@@ -23,7 +33,10 @@
           <label><input type="radio" name="direction" value="ltr" /><span dir="ltr">LTR</span></label>
         </fieldset>
         <details id="reading-settings" class="reading-settings">
-          <summary class="button secondary" data-en="Reading settings">تنظیمات خواندن</summary>
+          <summary class="button secondary">
+            <svg class="android-action-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" hidden><path d="M3 6h7m4 0h7M3 12h11m4 0h3M3 18h3m4 0h11M10 4v4m4 2v4m-8 2v4"/></svg>
+            <span class="action-label" data-en="Reading settings">تنظیمات خواندن</span>
+          </summary>
           <div class="settings-panel">
             <label for="reading-theme" data-en="Theme">تم</label>
             <select id="reading-theme">
@@ -59,8 +72,10 @@
         <details id="more-actions">
           <summary class="button secondary" aria-label="گزینه‌های بیشتر" title="گزینه‌های بیشتر" data-en-label="More options" data-en-title="More options">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+            <span id="android-update-dot" aria-hidden="true" hidden></span>
           </summary>
           <div class="more-panel">
+            <button type="button" id="android-update" hidden></button>
             <label for="interface-language" data-en="Interface language">زبان رابط</label>
             <select id="interface-language">
               <option value="fa" lang="fa">فارسی</option>

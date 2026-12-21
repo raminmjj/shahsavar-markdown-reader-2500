@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.Intent
 import android.provider.OpenableColumns
 import android.webkit.WebView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import app.tauri.annotation.Command
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
@@ -26,6 +29,27 @@ class MarkdownPlugin(private val host: Activity) : Plugin(host) {
         // The script is constant. File names and content travel through Tauri IPC.
         view?.let { web ->
             web.post { web.evaluateJavascript("window.dispatchEvent(new Event('markdown-intent'))", null) }
+        }
+    }
+
+    @Command
+    fun statusBarInset(invoke: Invoke) {
+        val web = view ?: run {
+            invoke.resolveObject(0)
+            return
+        }
+        val light = invoke.getArgs().optBoolean("light")
+        web.post {
+            WindowCompat.getInsetsController(host.window, web).isAppearanceLightStatusBars = light
+            val safeTop = ViewCompat.getRootWindowInsets(web)
+                ?.getInsets(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout())
+                ?.top ?: 0
+            val content = IntArray(2)
+            val root = IntArray(2)
+            web.getLocationOnScreen(content)
+            web.rootView.getLocationOnScreen(root)
+            val overlap = (root[1] + safeTop - content[1]).coerceAtLeast(0)
+            invoke.resolveObject(overlap / web.resources.displayMetrics.density.toDouble())
         }
     }
 

@@ -592,13 +592,60 @@ html[lang="en"] dialog textarea:placeholder-shown { direction: ltr; }
 
 @page { size: A4; margin: 14mm; }
 
-@media (max-width: 650px), (max-height: 500px) {
-  .android .app-bar {
-    position: relative;
-    padding: max(.6rem, env(safe-area-inset-top)) .75rem .6rem;
-    gap: .5rem;
-  }
-  .android .brand { display: none; }
-  .android .toolbar { gap: .4rem; }
-  .android .toolbar .button { min-height: 44px; }
+.android .app-bar {
+  display: block;
+  min-height: 0;
+  padding: calc(4px + max(env(safe-area-inset-top), var(--android-inset-top, 0px)))
+    max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
+}
+.android .brand { display: none; }
+.android .toolbar { flex-wrap: nowrap; gap: 2px; }
+.android-toolbar-title { flex: 1 1 0; min-width: 0; padding-inline: 5px; }
+.android-toolbar-title :is(strong, small) {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.android-toolbar-title strong { font-size: .82rem; text-align: start; }
+.android-toolbar-title small { font-size: .65rem; color: var(--muted); }
+.android .toolbar > button, .android .toolbar > details > summary {
+  flex: 0 0 44px;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: .7rem;
+}
+.android .toolbar > :is(#open-recent, #open-update) { display: none; }
+.android #toggle-contents[hidden] { display: grid !important; visibility: hidden; }
+.android .toolbar > details { position: static; flex: 0 0 auto; }
+.android #more-actions { position: static; }
+.android .toolbar .action-label, .android #document-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.android #reading-settings summary::after { display: none; }
+.android .settings-panel, .android .more-panel {
+  inset-inline: max(8px, env(safe-area-inset-left), env(safe-area-inset-right));
+  width: auto;
+  max-height: calc(100dvh - var(--app-bar-height, 80px) - 1rem - env(safe-area-inset-bottom));
+  overflow: auto;
+}
+.android .settings-panel > .direction-control {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-block-end: .15rem;
+}
+.android .more-panel button { min-height: 44px; }
+.android .more-panel #android-update { color: var(--accent-text); background: var(--soft); font-weight: 750; }
+.android #more-actions > summary { position: relative; }
+.android #more-actions > summary > svg { rotate: 90deg; }
+#android-update-dot {
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-end: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--paper);
 }

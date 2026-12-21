@@ -4,6 +4,7 @@ import "./style.css";
 import "./pdf-print-font.css";
 import pdfLayout from "./pdf-layout.css?raw";
 import { pdfPageSlices, splitLinuxPrintTables } from "./pdf-pagination";
+import { findAndroidUpdate, keepAndroidToolbarBelowStatusBar } from "./android-toolbar";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -44,7 +45,12 @@ if (android) {
   // openBrowserFile validates the extension before reading the selected file.
   fileInput.removeAttribute("accept");
   exportPdf.hidden = true;
+  document.querySelector('meta[name="viewport"]')?.setAttribute("content", "width=device-width, initial-scale=1.0, viewport-fit=cover");
   document.documentElement.classList.add("android");
+  document.querySelector<HTMLElement>(".android-toolbar-title")!.hidden = false;
+  for (const icon of document.querySelectorAll(".android-action-icon")) icon.removeAttribute("hidden");
+  document.querySelector(".settings-panel")!.prepend(document.querySelector(".direction-control")!);
+  byId("android-update").after(byId("paste-text"));
 }
 const macPdf = desktop && /\bMacintosh\b/i.test(navigator.userAgent);
 const linuxPdf = desktop && /\bLinux\b/i.test(navigator.userAgent);
@@ -140,6 +146,14 @@ function showDocument(source: string, filename?: string, path?: string) {
   else {
     delete documentName.dataset.en;
     documentName.textContent = filename;
+  }
+  if (android) {
+    const mobileName = byId("android-file-name");
+    if (filename === undefined) setText(mobileName, "متن چسبانده‌شده", "Pasted text");
+    else {
+      delete mobileName.dataset.en;
+      mobileName.textContent = filename;
+    }
   }
   const title = filename ? `${applicationTitle} - ${filename}` : applicationTitle;
   document.title = title;
@@ -508,6 +522,7 @@ for (const link of [byId<HTMLAnchorElement>("about-website"), updateDownload]) {
 byId("open-sample").addEventListener("click", showSample);
 byId("document-sample").addEventListener("click", showSample);
 byId("paste-text").addEventListener("click", () => {
+  if (android) closeMore();
   pasteDialog.returnValue = "";
   markdownInput.value = "";
   pasteDialog.showModal();
@@ -625,6 +640,7 @@ if (desktop) {
 }
 
 if (android) {
+  keepAndroidToolbarBelowStatusBar();
   let queuedRequest: number | undefined;
   let draining = false;
   const receive = async () => {
@@ -656,5 +672,16 @@ if (android) {
     }
   };
   window.addEventListener("markdown-intent", receive);
-  void receive();
+  void receive().then(afterPaint).then(findAndroidUpdate).then(update => {
+    if (!update) return;
+    const download = byId<HTMLButtonElement>("android-update");
+    setText(download, `دانلود به‌روزرسانی (${update.version})`, `Download update (${update.version})`);
+    download.addEventListener("click", () => {
+      closeMore();
+      void followLink(update.url);
+    });
+    download.hidden = false;
+    byId("android-update-dot").hidden = false;
+    setLocalizedAttribute(moreButton, "aria-label", "گزینه‌های بیشتر، نسخهٔ جدید موجود است", "More options, update available");
+  }).catch(() => { /* Update failures should not interrupt reading. */ });
 }

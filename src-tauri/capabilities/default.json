@@ -4,6 +4,7 @@
   "description": "Open local Markdown documents, copy code, and open web links",
   "windows": ["main"],
   "permissions": [
+    "core:app:allow-version",
     "core:event:default",
     "core:window:allow-set-title",
     "dialog:allow-open",

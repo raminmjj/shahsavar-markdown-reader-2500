@@ -74,3 +74,55 @@ test("an empty notification does not discard an Open With document already being
   });
   await expect(page.locator("#preview h1")).toHaveText("First");
 });
+
+test("the Android toolbar stays below the status bar and shows only a newer Android update", async ({ page }) => {
+  const updates = "https://api.github.com/repos/raminmjj/shahsavar-markdown-reader-2500/releases?per_page=100";
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.addInitScript(() => {
+    localStorage.setItem("shahsavar.interface-language", "en");
+    const source = "# First heading\n\n" + "Long Markdown document.\n\n".repeat(75);
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        invoke: async (name: string, args: unknown) => {
+          if (name === "android_status_bar_inset") return 24;
+          if (name === "take_markdown") return ["a-long-document-name-for-a-small-screen.md", source];
+          if (name === "plugin:app|version") return "0.9.0-android.1";
+          if (name === "plugin:opener|open_url") document.documentElement.dataset.openedUrl = JSON.stringify(args);
+        },
+      },
+    });
+  });
+  await page.route(updates, async route => {
+    await route.fulfill({ json: [
+      { tag_name: "v9.0.0", draft: false, assets: [{ name: "desktop.exe", size: 10 }] },
+      { tag_name: "android-test-0.9.0.1", draft: false, assets: [{ name: "current.apk", size: 10 }] },
+    ] });
+  });
+  const checked = page.waitForResponse(updates);
+  await page.goto("/");
+  await checked;
+  await expect(page.locator("#android-update-dot")).toBeHidden();
+  await page.unroute(updates);
+  await page.route(updates, route => route.fulfill({ json: [
+    { tag_name: "android-test-9.0.0.1", draft: true, assets: [{ name: "draft.apk", size: 10 }] },
+    { tag_name: "android-test-0.9.0.2", draft: false, assets: [{ name: "older.apk", size: 10 }] },
+    { tag_name: "android-test-0.9.0.3", draft: false, assets: [{ name: "new.apk", size: 10 }] },
+  ] }));
+  await page.reload();
+  const open = page.getByRole("button", { name: "Open file", exact: true });
+  await expect(page.locator("#android-file-name")).toHaveText("a-long-document-name-for-a-small-screen.md");
+  await expect(page.locator("#android-update-dot")).toBeVisible();
+  const before = await open.boundingBox();
+  expect(before!.y).toBeGreaterThanOrEqual(24);
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  expect(await open.boundingBox()).toEqual(before);
+  await page.locator("#more-actions > summary").tap();
+  const download = page.getByRole("button", { name: "Download update (0.9.0.3)", exact: true });
+  await expect(download).toBeVisible();
+  await download.tap();
+  await expect(page.locator("html")).toHaveAttribute("data-opened-url", /releases\/tag\/android-test-0\.9\.0\.3#assets/);
+  await page.locator("#reading-settings > summary").tap();
+  await expect(page.locator("#reading-settings .direction-control")).toBeVisible();
+});

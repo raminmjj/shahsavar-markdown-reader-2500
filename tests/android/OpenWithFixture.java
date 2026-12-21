@@ -51,7 +51,9 @@ public class OpenWithFixture extends Activity {
         @Override
         public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
             String document = switch (uri.getLastPathSegment()) {
-                case "101" -> "# Cold Markdown document";
+                case "101" -> "# Cold Markdown document\n\n"
+                    + "A long document for testing the toolbar while scrolling.\n\n".repeat(75)
+                    + "End of the scroll test document.";
                 case "102" -> "# Warm Markdown document";
                 default -> throw new FileNotFoundException();
             };

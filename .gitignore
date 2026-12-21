@@ -54,6 +54,7 @@
 !/src-tauri/android/prepare.mjs
 !/src-tauri/icon-source.svg
 !/src-tauri/tauri.conf.json
+!/src-tauri/tauri.android.conf.json
 !/src-tauri/tauri.linux.conf.json
 !/src-tauri/tauri.macos.conf.json
 !/src-tauri/src/
