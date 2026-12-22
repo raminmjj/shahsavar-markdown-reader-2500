@@ -159,6 +159,22 @@ const release = import.meta.env.VITE_RELEASE_TAG || "v0.9.0";
 const version = release.replace(/^v/, "");
 for (const label of document.querySelectorAll(".version-number")) label.textContent = version;
 
+const [major, minor] = version.split(".").map(Number);
+if (major > 0 || minor >= 10) {
+  const android = document.querySelector("#android-download")!;
+  const releases = "https://github.com/raminmjj/shahsavar-markdown-reader-2500/releases";
+  document.querySelector('.availability a[href="#android-download"]')!.textContent = "اندروید";
+  android.querySelector("h2 span")!.textContent = "نسخهٔ اندروید";
+  android.querySelector("h2 bdi")!.textContent = version;
+  android.querySelector<HTMLElement>("#android-signing-note")!.hidden = false;
+  android.querySelector<HTMLAnchorElement>(".text-link")!.href = `${releases}/tag/${release}`;
+  for (const [abi, label] of [["arm64", "۶۴ بیتی"], ["armv7", "۳۲ بیتی"]]) {
+    const link = android.querySelector<HTMLAnchorElement>(`[data-android-abi="${abi}"]`)!;
+    link.href = `${releases}/download/${release}/Shahsavar-2500-android-${abi}.apk`;
+    link.closest(".download-package")!.querySelector(".chip-description")!.textContent = label;
+  }
+}
+
 const platformButtons = document.querySelectorAll<HTMLButtonElement>("[data-os]");
 const packageOptions = document.querySelector<HTMLElement>(".package-options")!;
 const packages = [...packageOptions.querySelectorAll<HTMLElement>("[data-cpu]")];
