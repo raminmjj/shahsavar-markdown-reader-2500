@@ -592,10 +592,19 @@ html[lang="en"] dialog textarea:placeholder-shown { direction: ltr; }
 
 @page { size: A4; margin: 14mm; }
 
+.android {
+  --android-safe-top: max(env(safe-area-inset-top), var(--android-inset-top, 0px));
+}
+
+.android #text-block-dialog[open],
+.android .diagram-dialog[open] {
+  padding-top: var(--android-safe-top);
+}
+
 .android .app-bar {
   display: block;
   min-height: 0;
-  padding: calc(4px + max(env(safe-area-inset-top), var(--android-inset-top, 0px)))
+  padding: calc(4px + var(--android-safe-top))
     max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
 }
 .android .brand { display: none; }

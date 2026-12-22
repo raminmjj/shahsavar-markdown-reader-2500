@@ -1,6 +1,17 @@
 #[cfg(target_os = "android")]
 use tauri::{plugin::PluginHandle, Manager, State, Wry};
 
+pub mod build_info {
+    #[tauri::command]
+    pub fn build_info(app: tauri::AppHandle) -> (String, &'static str, &'static str) {
+        (
+            app.package_info().version.to_string(),
+            env!("SHAHSAVAR_RUSTC_VERSION"),
+            tauri::VERSION,
+        )
+    }
+}
+
 #[cfg(target_os = "android")]
 #[tauri::command]
 async fn take_markdown(plugin: State<'_, PluginHandle<Wry>>) -> Result<Vec<String>, String> {
@@ -41,7 +52,8 @@ pub fn run() {
         )
         .invoke_handler(tauri::generate_handler![
             take_markdown,
-            android_status_bar_inset
+            android_status_bar_inset,
+            build_info::build_info
         ])
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())

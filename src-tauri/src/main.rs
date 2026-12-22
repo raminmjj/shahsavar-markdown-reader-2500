@@ -101,15 +101,6 @@ async fn save_pasted_markdown(app: tauri::AppHandle, source: String) -> Result<b
 }
 
 #[tauri::command]
-fn build_info(app: tauri::AppHandle) -> (String, &'static str, &'static str) {
-    (
-        app.package_info().version.to_string(),
-        env!("SHAHSAVAR_RUSTC_VERSION"),
-        tauri::VERSION,
-    )
-}
-
-#[tauri::command]
 fn system_interface_language() -> &'static str {
     if system_language_is_persian() {
         "fa"
@@ -161,7 +152,7 @@ fn main() {
             save_pasted_markdown,
             pdf_export::export_pdf,
             system_interface_language,
-            build_info
+            markdown_reader_lib::build_info::build_info
         ])
         .build(tauri::generate_context!())
         .expect("error while running Shahsavar Markdown Reader 2500");

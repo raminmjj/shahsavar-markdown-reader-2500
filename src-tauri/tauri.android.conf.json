@@ -1,8 +1,8 @@
 {
-  "version": "0.9.0-android.2",
+  "version": "0.9.0-android.3",
   "bundle": {
     "android": {
-      "versionCode": 9001
+      "versionCode": 9002
     }
   }
 }

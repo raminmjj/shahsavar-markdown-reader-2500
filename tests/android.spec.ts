@@ -126,3 +126,38 @@ test("the Android toolbar stays below the status bar and shows only a newer Andr
   await page.locator("#reading-settings > summary").tap();
   await expect(page.locator("#reading-settings .direction-control")).toBeVisible();
 });
+
+test("Android full-screen text and diagram controls clear the status bar", async ({ page }) => {
+  const statusBarHeight = 32;
+  await page.addInitScript(({ inset }) => {
+    localStorage.setItem("shahsavar.interface-language", "en");
+    const source = ["```text", "Example text", "```", "", "```mermaid", "graph TD; A --> B", "```"].join("\n");
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        invoke: async (name: string) => {
+          if (name === "android_status_bar_inset") return inset;
+          if (name === "take_markdown") return ["fullscreen.md", source];
+        },
+      },
+    });
+  }, { inset: statusBarHeight });
+  await page.goto("/");
+
+  const textDialog = page.locator("#text-block-dialog");
+  await page.getByRole("button", { name: "View full screen", exact: true }).tap();
+  const close = textDialog.getByRole("button", { name: "Close", exact: true });
+  await expect.poll(async () => (await close.boundingBox())?.y).toBeGreaterThanOrEqual(statusBarHeight);
+  await close.tap();
+  await expect(textDialog).toBeHidden();
+
+  await page.locator("#reading-settings > summary").tap();
+  await page.locator("#reading-mermaid").check();
+  await page.locator("#reading-settings > summary").tap();
+  const diagramDialog = page.locator(".diagram-dialog");
+  await page.getByRole("button", { name: "Full screen", exact: true }).tap();
+  const back = diagramDialog.getByRole("button", { name: "Back", exact: true });
+  await expect.poll(async () => (await back.boundingBox())?.y).toBeGreaterThanOrEqual(statusBarHeight);
+  await back.tap();
+  await expect(diagramDialog).toBeHidden();
+});

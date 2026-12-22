@@ -358,8 +358,10 @@ let buildInfo: Promise<void> | undefined;
 
 function loadBuildInfo() {
   buildInfo ??= invoke<[string, string, string]>("build_info").then(([app, rust, tauri]) => {
-    installedVersion = stableVersion(app);
-    updateButton.disabled = !installedVersion || checkingForUpdate;
+    if (desktop) {
+      installedVersion = stableVersion(app);
+      updateButton.disabled = !installedVersion || checkingForUpdate;
+    }
     byId("about-version").textContent = app;
     byId("about-rust").textContent = rust;
     byId("about-tauri").textContent = tauri;
@@ -373,8 +375,8 @@ function loadBuildInfo() {
 async function openAbout() {
   aboutDialog.showModal();
   const buildStatus = byId("about-build-status");
-  if (!desktop) {
-    setText(buildStatus, "اطلاعات ساخت در برنامهٔ دسکتاپ در دسترس است.", "Build information is available in the desktop app.");
+  if (!native) {
+    setText(buildStatus, "اطلاعات ساخت در برنامهٔ نصب‌شده در دسترس است.", "Build information is available in the installed app.");
     return;
   }
   setText(buildStatus, "", "");
