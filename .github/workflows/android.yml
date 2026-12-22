@@ -1,6 +1,16 @@
 name: Android APK
 
 on:
+  workflow_call:
+    inputs:
+      stable:
+        type: boolean
+        default: false
+    secrets:
+      ANDROID_RELEASE_KEYSTORE:
+        required: true
+      ANDROID_RELEASE_PASSWORD:
+        required: true
   workflow_dispatch:
     inputs:
       emulator_only:
@@ -63,15 +73,51 @@ jobs:
       - run: node src-tauri/android/prepare.mjs
       - run: npm run tauri icon -- src-tauri/icon-source.svg
       - name: Build an optimized APK with Android test signing
+        if: inputs.stable != true || matrix.target == 'x86_64'
         env:
           CARGO_PROFILE_DEV_OPT_LEVEL: s
           CARGO_PROFILE_DEV_DEBUG: '0'
           CARGO_PROFILE_DEV_STRIP: symbols
         run: npm run tauri android build -- --debug --apk --target ${{ matrix.target }}
+      - name: Build the release APK
+        if: inputs.stable == true && matrix.target != 'x86_64'
+        env:
+          CARGO_PROFILE_RELEASE_STRIP: symbols
+        run: npm run tauri android build -- --apk --target ${{ matrix.target }}
+      - name: Sign the release APK
+        if: inputs.stable == true && matrix.target != 'x86_64'
+        env:
+          ANDROID_RELEASE_KEYSTORE: ${{ secrets.ANDROID_RELEASE_KEYSTORE }}
+          ANDROID_RELEASE_PASSWORD: ${{ secrets.ANDROID_RELEASE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${ANDROID_RELEASE_KEYSTORE:?missing Android release keystore}"
+          : "${ANDROID_RELEASE_PASSWORD:?missing Android release password}"
+          signing_dir=$(mktemp -d)
+          trap 'rm -rf "$signing_dir"' EXIT
+          printf '%s' "$ANDROID_RELEASE_KEYSTORE" | base64 --decode > "$signing_dir/release.p12"
+          unset ANDROID_RELEASE_KEYSTORE
+          mapfile -t apks < <(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' -type f)
+          test "${#apks[@]}" -eq 1
+          apk="${apks[0]}"
+          tools=$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)")
+          "$tools/zipalign" -P 16 -f 4 "$apk" "$signing_dir/aligned.apk"
+          "$tools/apksigner" sign --ks "$signing_dir/release.p12" --ks-type PKCS12 \
+            --ks-key-alias shahsavar-release --ks-pass env:ANDROID_RELEASE_PASSWORD \
+            --v4-signing-enabled false --out "$apk" "$signing_dir/aligned.apk"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          metadata=$("$tools/aapt2" dump badging "$apk")
+          grep -F "versionName='${GITHUB_REF_NAME#v}'" <<< "$metadata"
+          if grep -Fq 'application-debuggable' <<< "$metadata"; then
+            echo 'Release APK is debuggable'
+            exit 1
+          fi
       - name: Verify APK architecture, signature and debug sections
         id: package
         env:
           TARGET: ${{ matrix.target }}
+          STABLE: ${{ inputs.stable }}
         run: |
           case "$TARGET" in
             aarch64) expected_abi=arm64-v8a; cpu=arm64 ;;
@@ -96,7 +142,10 @@ jobs:
           printf 'APK size: %s bytes\n' "$(stat -c %s "$apk")"
           if [[ "$cpu" != x86_64 ]]; then
             mkdir -p out
-            cp "$apk" "out/Shahsavar-2500-android-$cpu-test-optimized.apk"
+            suffix=-test-optimized
+            if [[ "$STABLE" == true ]]; then suffix=; fi
+            cp "$apk" "out/Shahsavar-2500-android-$cpu$suffix.apk"
+            echo "artifact=shahsavar-android-$cpu$suffix" >> "$GITHUB_OUTPUT"
           fi
           echo "cpu=$cpu" >> "$GITHUB_OUTPUT"
       - name: Test Open With and toolbar on Android Emulator
@@ -106,7 +155,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.target != 'x86_64'
         with:
-          name: shahsavar-android-${{ steps.package.outputs.cpu }}-test-optimized
+          name: ${{ steps.package.outputs.artifact }}
           path: out/*.apk
           compression-level: 0
           if-no-files-found: error

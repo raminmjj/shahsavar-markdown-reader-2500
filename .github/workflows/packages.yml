@@ -101,9 +101,18 @@ jobs:
           path: out/*
           if-no-files-found: error
 
+  android:
+    if: startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/android.yml
+    with:
+      stable: true
+    secrets:
+      ANDROID_RELEASE_KEYSTORE: ${{ secrets.ANDROID_RELEASE_KEYSTORE }}
+      ANDROID_RELEASE_PASSWORD: ${{ secrets.ANDROID_RELEASE_PASSWORD }}
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, android]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -117,10 +126,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd packages
-          test "$(find . -type f | wc -l)" -eq 12
+          test "$(find . -type f | wc -l)" -eq 14
+          test -s Shahsavar-2500-android-arm64.apk
+          test -s Shahsavar-2500-android-armv7.apk
           sha256sum ./* > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" ./* --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Shahsavar Markdown Reader 2500 $GITHUB_REF_NAME" \
-            --notes "Windows: .exe · macOS: .dmg (ad hoc) · Debian: .deb · Fedora: .rpm · Arch: .pkg.tar.zst · Linux: .AppImage
+            --notes "Desktop: choose Normal, Wide, or Full width in Reading settings. The choice is saved. The update buttons are easier to distinguish in both themes.
+
+          Android: the first stable release includes About build information and full-screen controls below the status bar. Install the signed ARM64 or ARMv7 APK. If Android rejects an update from a previously installed test APK because of its signing certificate, uninstall the test app before installing.
+
+          Windows: .exe · macOS: .dmg (ad hoc) · Debian: .deb · Fedora: .rpm · Arch: .pkg.tar.zst · Linux: .AppImage · Android: .apk
 
           Intel / AMD: x86_64 · Apple Silicon / ARM64: arm64 or aarch64"

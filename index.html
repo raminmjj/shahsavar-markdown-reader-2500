@@ -54,6 +54,13 @@
               <option value="justify" data-en="Justify">دوطرفه (Justify)</option>
             </select>
 
+            <label for="reading-width" data-en="Text width" hidden>عرض متن</label>
+            <select id="reading-width" hidden>
+              <option value="normal" data-en="Normal">معمولی</option>
+              <option value="wide" data-en="Wide">عریض</option>
+              <option value="full" data-en="Full width">تمام عرض</option>
+            </select>
+
             <div class="font-size-setting">
               <label for="reading-font-size" data-en="Font size">اندازهٔ فونت</label>
               <output id="reading-font-value" for="reading-font-size">۱۷ پیکسل</output>
@@ -85,7 +92,7 @@
             <button type="button" id="open-about" aria-haspopup="dialog" data-en="About Shahsavar Markdown Reader">دربارهٔ مارک‌داون‌خوان شهسوار</button>
           </div>
         </details>
-        <button id="open-update" class="button primary" type="button" aria-label="به‌روزرسانی" data-en-label="Update available" aria-haspopup="dialog" title="نسخهٔ جدید موجود است" data-en-title="An update is available" hidden>
+        <button id="open-update" class="button update-button" type="button" aria-label="به‌روزرسانی" data-en-label="Update available" aria-haspopup="dialog" title="نسخهٔ جدید موجود است" data-en-title="An update is available" hidden>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>
         </button>
       </div>
@@ -149,7 +156,7 @@
       <p id="update-status" role="status"></p>
       <a id="update-download" target="_blank" rel="noopener noreferrer" hidden data-en="Download the new version">دانلود نسخهٔ جدید</a>
       <form method="dialog" class="dialog-actions">
-        <button id="check-update" class="button secondary" type="button" disabled hidden data-en="Check for updates">بررسی نسخهٔ جدید</button>
+        <button id="check-update" class="button update-button" type="button" disabled hidden data-en="Check for updates">بررسی نسخهٔ جدید</button>
         <button class="button secondary" autofocus data-en="Close">بستن</button>
       </form>
     </dialog>

@@ -2,6 +2,8 @@ import { text } from "./interface-language";
 
 type Theme = "system" | "light" | "dark";
 type Alignment = "start" | "right" | "left" | "center" | "justify";
+const textWidths = ["normal", "wide", "full"] as const;
+type TextWidth = typeof textWidths[number];
 
 type Settings = {
   mermaid: boolean;
@@ -9,11 +11,12 @@ type Settings = {
   theme: Theme;
   alignment: Alignment;
   fontSize: number;
+  textWidth: TextWidth;
 };
 
 const themes = ["system", "light", "dark"];
 const alignments = ["start", "right", "left", "center", "justify"];
-const defaults: Settings = { theme: "system", alignment: "start", fontSize: 17, mermaid: false, latex: false };
+const defaults: Settings = { theme: "system", alignment: "start", fontSize: 17, textWidth: "normal", mermaid: false, latex: false };
 const storageKey = "markdown-reader.preferences";
 const persianNumbers = new Intl.NumberFormat("fa");
 
@@ -27,6 +30,7 @@ function loadSettings(min: number, max: number): Settings {
       latex: saved.latex === true,
       theme: theme && themes.includes(theme) ? theme : defaults.theme,
       alignment: alignment && alignments.includes(alignment) ? alignment : defaults.alignment,
+      textWidth: textWidths.find(width => width === saved.textWidth) ?? defaults.textWidth,
       fontSize: typeof fontSize === "number" && Number.isInteger(fontSize)
         && fontSize >= min && fontSize <= max ? fontSize : defaults.fontSize,
     };
@@ -35,7 +39,7 @@ function loadSettings(min: number, max: number): Settings {
   }
 }
 
-export function setupReadingSettings(preview: HTMLElement, refreshDiagrams: () => void, refreshMath: () => void) {
+export function setupReadingSettings(preview: HTMLElement, refreshDiagrams: () => void, refreshMath: () => void, desktop: boolean) {
   const panel = document.querySelector<HTMLDetailsElement>("#reading-settings")!;
   const summary = panel.querySelector("summary")!;
   const theme = panel.querySelector<HTMLSelectElement>("#reading-theme")!;
@@ -106,6 +110,19 @@ export function setupReadingSettings(preview: HTMLElement, refreshDiagrams: () =
     applyReaderSettings();
   });
   fontSize.addEventListener("change", saveSettings);
+
+  if (desktop) {
+    const width = panel.querySelector<HTMLSelectElement>("#reading-width")!;
+    panel.querySelector<HTMLLabelElement>('label[for="reading-width"]')!.hidden = false;
+    width.hidden = false;
+    width.value = settings.textWidth;
+    document.documentElement.dataset.textWidth = settings.textWidth;
+    width.addEventListener("change", () => {
+      settings.textWidth = width.value as TextWidth;
+      document.documentElement.dataset.textWidth = settings.textWidth;
+      saveSettings();
+    });
+  }
 
   document.addEventListener("pointerdown", (event) => {
     if (panel.open && event.target instanceof Node && !panel.contains(event.target)) panel.open = false;

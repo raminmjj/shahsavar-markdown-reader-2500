@@ -13,6 +13,9 @@
   --on-accent: #fff;
   --accent-hover: #183f34;
   --accent-text: #205443;
+  --update: #9a4109;
+  --on-update: #ffffff;
+  --update-hover: #803405;
   --focus: #347b62;
   --soft: #e8f0e9;
   --subtle: #f0f4ee;
@@ -37,6 +40,9 @@
   --on-accent: #10251c;
   --accent-hover: #bfe7ce;
   --accent-text: #b1e4c9;
+  --update: #ffbb70;
+  --on-update: #2e1708;
+  --update-hover: #ffd099;
   --focus: #b1e4c9;
   --soft: #2a4035;
   --subtle: #212f27;
@@ -115,6 +121,8 @@ button:disabled { cursor: wait; opacity: .65; }
 .primary:hover:enabled { background: var(--accent-hover); }
 .secondary { color: var(--accent-text); background: var(--paper); border-color: var(--field-line); }
 .secondary:hover { background: var(--soft); }
+.update-button { color: var(--on-update); background: var(--update); }
+.update-button:hover:enabled { background: var(--update-hover); }
 .quiet-button { color: var(--accent-text); background: transparent; padding: .25rem .55rem; }
 .quiet-button:hover { background: var(--soft); }
 
@@ -326,6 +334,12 @@ main { padding: clamp(1.05rem, 4vw, 2.85rem) clamp(.8rem, 4vw, 2.85rem) 4rem; }
   font-size: var(--reading-font-size, 17px);
   line-height: 1.95;
   overflow-wrap: anywhere;
+}
+
+@media screen {
+  :root[data-text-width="wide"] #document { max-width: 85rem; }
+  :root[data-text-width="wide"] #preview { max-width: 78rem; }
+  :root[data-text-width="full"] :is(#document, #preview) { max-width: none; }
 }
 
 .markdown > :first-child { margin-block-start: 0; }

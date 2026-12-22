@@ -127,6 +127,31 @@ test("the Android toolbar stays below the status bar and shows only a newer Andr
   await expect(page.locator("#reading-settings .direction-control")).toBeVisible();
 });
 
+test("stable Android installs only offer newer stable releases with an APK", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("shahsavar.interface-language", "en");
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        invoke: async (name: string) => name === "plugin:app|version" ? "0.10.0" : undefined,
+      },
+    });
+  });
+  await page.route("https://api.github.com/repos/raminmjj/shahsavar-markdown-reader-2500/releases?per_page=100", route => {
+    const apk = { name: "Shahsavar-2500-android-arm64.apk", size: 10 };
+    return route.fulfill({ json: [
+      { tag_name: "v0.10.0", draft: false, prerelease: false, assets: [apk] },
+      { tag_name: "v0.12.0", draft: false, prerelease: false, assets: [{ name: "desktop.exe", size: 10 }] },
+      { tag_name: "android-test-0.13.0.1", draft: false, prerelease: true, assets: [apk] },
+      { tag_name: "v0.11.0", draft: false, prerelease: false, assets: [apk] },
+    ] });
+  });
+  await page.goto("/");
+  await expect(page.locator("#android-update-dot")).toBeVisible();
+  await page.locator("#more-actions > summary").tap();
+  await expect(page.getByRole("button", { name: "Download update (0.11.0)", exact: true })).toBeVisible();
+});
+
 test("Android full-screen text and diagram controls clear the status bar", async ({ page }) => {
   const statusBarHeight = 32;
   await page.addInitScript(({ inset }) => {

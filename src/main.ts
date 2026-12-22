@@ -71,7 +71,7 @@ let browserDragDepth = 0;
 let pastedSource: string | undefined;
 let pdfExportInProgress = false;
 
-const settings = setupReadingSettings(preview, refreshDiagrams, refreshMath);
+const settings = setupReadingSettings(preview, refreshDiagrams, refreshMath, desktop);
 let diagramSession: AbortController | undefined;
 let diagramRender = Promise.resolve();
 
