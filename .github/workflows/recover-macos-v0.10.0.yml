@@ -1,0 +1,90 @@
+name: Recover v0.10.0 macOS packages
+
+on:
+  push:
+    branches: [codex/recover-macos-v0.10.0]
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cpu: x86_64, runner: macos-26-intel, target: x86_64-apple-darwin }
+          - { cpu: arm64, runner: macos-26, target: aarch64-apple-darwin }
+    env:
+      TARGET: ${{ matrix.target }}
+      CPU: ${{ matrix.cpu }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 8b5d52a35aa01b569e3bdbf8561773b80ee2b400
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+      - run: rustup target add "$TARGET"
+      - run: npm ci
+      - run: npm run tauri build -- --target "$TARGET" --bundles app --ci -- --locked
+      - name: Verify the app and create an installer disk image
+        run: |
+          apps=(src-tauri/target/"$TARGET"/release/bundle/macos/*.app)
+          test "${#apps[@]}" -eq 1
+          app="${apps[0]}"
+          executable=$(plutil -extract CFBundleExecutable raw -o - "$app/Contents/Info.plist")
+          test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" = 0.10.0
+          lipo "$app/Contents/MacOS/$executable" -verify_arch "$CPU"
+          codesign --verify --deep --strict "$app"
+          swift tests/macos-launch-smoke.swift "$app" "$PWD/examples/mixed-persian-english.md"
+          staging=$(mktemp -d)
+          ditto "$app" "$staging/$(basename "$app")"
+          ln -s /Applications "$staging/Applications"
+          mkdir out
+          image="out/Shahsavar-2500-macos-$CPU.dmg"
+          hdiutil create -srcfolder "$staging" -volname "Shahsavar Markdown Reader 2500" -format UDZO "$image"
+          hdiutil verify "$image"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: macos-${{ matrix.cpu }}
+          path: out/*.dmg
+          if-no-files-found: error
+
+  publish:
+    needs: macos
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Publish the tested desktop and signed Android packages together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v0.10.0 --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' | grep -Fxq false; then
+            echo 'The original workflow already published v0.10.0'
+            exit 0
+          fi
+          gh run download 51084929481 --repo "$GITHUB_REPOSITORY" --dir original \
+            --pattern 'windows-*' --pattern 'linux-*' --pattern 'shahsavar-android-*'
+          cp original/*/* packages/
+          cd packages
+          test "$(find . -type f | wc -l)" -eq 14
+          test -s Shahsavar-2500-android-arm64.apk
+          test -s Shahsavar-2500-android-armv7.apk
+          sha256sum ./* > SHA256SUMS
+          gh release create v0.10.0 ./* --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Shahsavar Markdown Reader 2500 v0.10.0" \
+            --notes "Desktop: choose Normal, Wide, or Full width in Reading settings. The choice is saved. The update buttons are easier to distinguish in both themes.
+
+          Android: the first stable release includes About build information and full-screen controls below the status bar. Install the signed ARM64 or ARMv7 APK. If Android rejects an update from a previously installed test APK because of its signing certificate, uninstall the test app before installing.
+
+          Windows: .exe · macOS: .dmg (ad hoc) · Debian: .deb · Fedora: .rpm · Arch: .pkg.tar.zst · Linux: .AppImage · Android: .apk"
