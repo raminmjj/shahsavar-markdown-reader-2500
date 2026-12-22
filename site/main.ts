@@ -196,16 +196,24 @@ const ua = navigator.userAgent;
 function detectPlatform(): Platform | undefined {
   if (hints?.mobile || /Android|iPhone|iPad|iPod/i.test(ua)) return;
   if (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) return; // iPad desktop browsing
-  const platformHint = hints?.platform.toLowerCase();
+  const platformHint = hints?.platform?.toLowerCase();
   if (platformHint === "windows" || platformHint === "macos" || platformHint === "linux") return platformHint;
   if (/Windows NT/i.test(ua)) return "windows";
   if (/Macintosh/i.test(ua)) return "macos";
   if (/Linux/i.test(ua)) return "linux";
+  const legacyPlatform = navigator.platform;
+  if (/^Win/i.test(legacyPlatform)) return "windows";
+  if (/^Mac/i.test(legacyPlatform) && navigator.maxTouchPoints <= 1) return "macos";
+  if (/^Linux/i.test(legacyPlatform)) return "linux";
 }
 
 const detectedPlatform = detectPlatform();
 let platform = detectedPlatform;
 let detectedCpu: Cpu | undefined = /\b(?:aarch64|arm64)\b/i.test(ua) ? "arm64" : undefined;
+if (!detectedCpu && (detectedPlatform === "windows" || detectedPlatform === "linux")
+    && /\b(?:x86_64|amd64|x64)\b/i.test(ua)) {
+  detectedCpu = "x86_64";
+}
 const chipLabels = {
   macos: { arm64: ["Apple Silicon", "مک‌های سری M"], x86_64: ["Intel", "مک‌های دارای پردازندهٔ Intel"] },
   windows: { arm64: ["ARM64", "ویندوز روی پردازنده‌های ARM"], x86_64: ["Intel / AMD", "پردازنده‌های ۶۴ بیتی Intel و AMD"] },

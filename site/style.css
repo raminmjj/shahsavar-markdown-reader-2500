@@ -78,7 +78,7 @@ h1 em::after { content: ""; position: absolute; width: 92%; height: 13px; border
 .code-bar { padding: .52rem 1.1rem; border-bottom: 1px solid #ffffff20; color: #c8dcd4; font: 500 .79rem monospace; }
 .copy-code { color: inherit; font: .79rem "Vazirmatn Variable",sans-serif; }
 .reader pre { padding: 1rem 1.1rem; overflow: auto; font: .92rem/1.75 Consolas, monospace; }
-.reader pre code { font: inherit; }
+.reader pre code { display: block; font: inherit; }
 .hljs-keyword, .hljs-literal { color: #ff9a79; }
 .hljs-title, .hljs-built_in, .hljs-type { color: #a0def4; }
 .hljs-string, .hljs-number { color: #d5ef91; }
