@@ -28,11 +28,13 @@ test("pasted content saves as raw Markdown and PDF uses the document-only print 
   await page.goto("/");
   const more = page.getByLabel("گزینه‌های بیشتر", { exact: true });
   const pdf = page.locator("#export-pdf");
+  const menuSave = page.locator("#save-pasted-menu");
   await more.click();
   await expect(pdf).toBeDisabled();
+  await expect(menuSave).toBeHidden();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "چسباندن متن" }).click();
-  const raw = "# یادداشت\n\n**متن اصلی**\n\n```js\nconsole.log('hello')\n```\n";
+  const raw = "# یادداشت\n\n**متن اصلی**\n\n```js\nconsole.log('hello')\n```\n" + "\nمتن سند\n".repeat(80);
   await page.getByRole("textbox").fill(raw);
   await page.getByRole("button", { name: "نمایش متن" }).click();
   const save = page.getByRole("button", { name: "ذخیرهٔ Markdown" });
@@ -41,6 +43,13 @@ test("pasted content saves as raw Markdown and PDF uses the document-only print 
   const download = await pending;
   expect(download.suggestedFilename()).toBe("pasted-text.md");
   expect(await readFile(await download.path(), "utf8")).toBe(raw);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(save).not.toBeInViewport();
+  await more.click();
+  const menuDownload = page.waitForEvent("download");
+  await menuSave.click();
+  expect(await readFile(await (await menuDownload).path(), "utf8")).toBe(raw);
+  await expect(menuSave).toBeHidden();
   await more.click();
   await pdf.click();
   await expect(page.locator("html")).toHaveAttribute("data-print-requested", "true");
@@ -55,6 +64,8 @@ test("pasted content saves as raw Markdown and PDF uses the document-only print 
   await page.emulateMedia({ media: "screen" });
   await page.getByRole("button", { name: "سند نمونه", exact: true }).click();
   await expect(save).toBeHidden();
+  await more.click();
+  await expect(menuSave).toBeHidden();
 });
 
 test("the desktop PDF action invokes native export and handles cancellation", async ({ page }) => {

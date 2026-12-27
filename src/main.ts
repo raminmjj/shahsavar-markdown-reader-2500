@@ -37,6 +37,7 @@ const markdownInput = byId<HTMLTextAreaElement>("markdown-input");
 const fileInput = byId<HTMLInputElement>("web-file-picker");
 const dropOverlay = byId("drop-overlay");
 const savePasted = byId<HTMLButtonElement>("save-pasted");
+const savePastedMenu = byId<HTMLButtonElement>("save-pasted-menu");
 const exportPdf = byId<HTMLButtonElement>("export-pdf");
 const native = isTauri();
 const android = native && /\bAndroid\b/i.test(navigator.userAgent);
@@ -142,7 +143,7 @@ function showDocument(source: string, filename?: string, path?: string) {
   automaticDirections = detectReadingDirections(preview);
   applyDirection();
   pastedSource = filename === undefined ? source : undefined;
-  savePasted.hidden = android || pastedSource === undefined;
+  savePasted.hidden = savePastedMenu.hidden = android || pastedSource === undefined;
   exportPdf.disabled = pdfExportInProgress;
   if (filename === undefined) setText(documentName, "متن چسبانده‌شده", "Pasted text");
   else {
@@ -492,10 +493,10 @@ exportPdf.addEventListener("click", async () => {
     exportPdf.disabled = paper.hidden;
   }
 });
-savePasted.addEventListener("click", async () => {
+async function savePastedMarkdown() {
   const source = pastedSource;
-  if (source === undefined) return;
-  savePasted.disabled = true;
+  if (source === undefined || savePasted.disabled) return;
+  savePasted.disabled = savePastedMenu.disabled = true;
   try {
     if (desktop) {
       if (!await invoke<boolean>("save_pasted_markdown", { source })) return;
@@ -513,8 +514,13 @@ savePasted.addEventListener("click", async () => {
       ? text("پسوند .md یا .markdown را برای فایل انتخاب کنید.", "Choose a .md or .markdown extension.")
       : text("ذخیرهٔ فایل ممکن نشد.", "Could not save the file."), true);
   } finally {
-    savePasted.disabled = false;
+    savePasted.disabled = savePastedMenu.disabled = false;
   }
+}
+savePasted.addEventListener("click", savePastedMarkdown);
+savePastedMenu.addEventListener("click", () => {
+  closeMore();
+  void savePastedMarkdown();
 });
 openUpdate.addEventListener("click", openAbout);
 for (const link of [byId<HTMLAnchorElement>("about-website"), updateDownload]) {
