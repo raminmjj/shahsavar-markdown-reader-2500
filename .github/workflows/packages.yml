@@ -19,8 +19,8 @@ jobs:
         include:
           - { os: windows, cpu: x86_64, runner: windows-2025, target: x86_64-pc-windows-msvc, bundles: nsis }
           - { os: windows, cpu: arm64, runner: windows-2025, target: aarch64-pc-windows-msvc, bundles: nsis }
-          - { os: macos, cpu: x86_64, runner: macos-15-intel, target: x86_64-apple-darwin, bundles: 'app,dmg' }
-          - { os: macos, cpu: arm64, runner: macos-15, target: aarch64-apple-darwin, bundles: 'app,dmg' }
+          - { os: macos, cpu: x86_64, runner: macos-26-intel, target: x86_64-apple-darwin, bundles: app }
+          - { os: macos, cpu: arm64, runner: macos-26, target: aarch64-apple-darwin, bundles: app }
           - { os: linux, cpu: x86_64, runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu, bundles: 'deb,rpm,appimage' }
           - { os: linux, cpu: arm64, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, bundles: 'deb,rpm,appimage' }
     env:
@@ -63,7 +63,7 @@ jobs:
           NODE
           mkdir out
           cp "$BUNDLE_DIR"/nsis/*.exe "out/$OUTPUT_NAME-setup.exe"
-      - name: Check and collect disk image
+      - name: Check the app and create the disk image
         if: runner.os == 'macOS'
         run: |
           app=("$BUNDLE_DIR"/macos/*.app)
@@ -71,9 +71,13 @@ jobs:
           lipo "${app[0]}/Contents/MacOS/$executable" -verify_arch "$CPU"
           codesign --verify --deep --strict "${app[0]}"
           swift tests/macos-launch-smoke.swift "${app[0]}" "$PWD/examples/mixed-persian-english.md"
+          staging=$(mktemp -d)
+          ditto "${app[0]}" "$staging/$(basename "${app[0]}")"
+          ln -s /Applications "$staging/Applications"
           mkdir out
-          hdiutil verify "$BUNDLE_DIR"/dmg/*.dmg
-          cp "$BUNDLE_DIR"/dmg/*.dmg "out/$OUTPUT_NAME.dmg"
+          image="out/$OUTPUT_NAME.dmg"
+          hdiutil create -srcfolder "$staging" -volname "Shahsavar Markdown Reader 2500" -format UDZO "$image"
+          hdiutil verify "$image"
       - name: Build Arch package and check Linux packages
         if: runner.os == 'Linux'
         run: |
@@ -132,9 +136,9 @@ jobs:
           sha256sum ./* > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" ./* --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Shahsavar Markdown Reader 2500 $GITHUB_REF_NAME" \
-            --notes "Desktop: choose Normal, Wide, or Full width in Reading settings. The choice is saved. The update buttons are easier to distinguish in both themes.
+            --notes "Find text within the open document and move between matches. Use Save as Markdown in the More menu to save the open document as a Markdown file on desktop.
 
-          Android: the first stable release includes About build information and full-screen controls below the status bar. Install the signed ARM64 or ARMv7 APK. If Android rejects an update from a previously installed test APK because of its signing certificate, uninstall the test app before installing.
+          Android: signed ARM64 and ARMv7 packages.
 
           Windows: .exe · macOS: .dmg (ad hoc) · Debian: .deb · Fedora: .rpm · Arch: .pkg.tar.zst · Linux: .AppImage · Android: .apk
 
