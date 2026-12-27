@@ -17,6 +17,7 @@ import { headingSlug, renderMarkdown } from "./markdown";
 import { detectReadingDirections, type Direction } from "./reading-direction";
 import { setupReadingSettings } from "./reading-settings";
 import { setupReadingNavigation } from "./reading-navigation";
+import { setupDocumentFind } from "./document-find";
 import { initializeInterfaceLanguage, localize, setInterfaceLanguage, setLocalizedAttribute, setText, text } from "./interface-language";
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -60,6 +61,7 @@ pdfStyles.textContent = pdfLayout;
 document.head.append(pdfStyles);
 await initializeInterfaceLanguage(desktop);
 const navigation = setupReadingNavigation(preview, desktop, openPath);
+const documentFind = setupDocumentFind(preview);
 const applicationTitle = document.title;
 type MarkdownFile = [filename: string, source: string];
 let direction: Direction = "auto";
@@ -162,6 +164,7 @@ function showDocument(source: string, filename?: string, path?: string) {
   }
   welcome.hidden = true;
   paper.hidden = false;
+  documentFind.reset();
   navigation.showDocument(path, filename);
   refreshDiagrams();
   refreshMath();

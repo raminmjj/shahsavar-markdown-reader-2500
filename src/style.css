@@ -94,6 +94,49 @@ button:disabled { cursor: wait; opacity: .65; }
 }
 
 .brand { gap: .65rem; font-weight: 750; white-space: nowrap; }
+
+#open-find { display: inline-flex; align-items: center; gap: .35rem; }
+@media (max-width: 1300px) {
+  #open-find .action-label { display: none; }
+  :root:not(.android) .app-bar {
+    column-gap: .85rem;
+    padding-inline: clamp(1rem, 2vw, 2rem);
+  }
+  :root:not(.android) .toolbar { column-gap: .35rem; }
+  :root:not(.android) .toolbar .button { padding-inline: .55rem; }
+}
+#document-find {
+  display: grid;
+  grid-template-columns: minmax(0, 19rem) repeat(3, auto);
+  flex-basis: 100%;
+  justify-content: end;
+  gap: .3rem;
+}
+#find-query {
+  width: 100%;
+  min-width: 0;
+  padding: .35rem .65rem;
+  border: 1px solid var(--field-line);
+  border-radius: .55rem;
+  color: var(--ink);
+  background: var(--paper);
+  font: inherit;
+}
+#document-find button { min-width: 36px; padding-inline: .5rem; }
+#document-find button:disabled { cursor: default; }
+#find-status { grid-column: 1 / -1; color: var(--muted); font-size: .8rem; }
+#find-status:empty { display: none; }
+.android #document-find {
+  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+  margin-block-start: .35rem;
+}
+.android #document-find button { min-width: 44px; min-height: 44px; }
+.android .toolbar > #open-find { gap: 0; }
+::highlight(document-find) { background-color: #ffe083; color: #242014; }
+::highlight(document-find-current) { background-color: #ff9a4e; color: #242014; }
+@media print {
+  ::highlight(document-find), ::highlight(document-find-current) { background-color: transparent; color: inherit; }
+}
 .brand-mark {
   display: inline-flex;
   direction: ltr;

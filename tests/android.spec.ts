@@ -21,6 +21,11 @@ test("Android opens a local Markdown file without desktop commands", async ({ pa
   });
   await expect(page.locator("#preview h1")).toHaveText("سلام");
   await expect(page.locator("#preview p")).toHaveText("Hello Android");
+  await page.locator("#open-find").tap();
+  await page.locator("#find-query").fill("سلام");
+  await expect(page.locator("#find-status")).toHaveText("۱ از ۱");
+  await page.locator("#find-close").tap();
+  await expect(page.locator("#find-query")).toBeHidden();
   await expect(page.locator("#open-recent")).toBeHidden();
   await expect(page.locator("#export-pdf")).toHaveJSProperty("hidden", true);
   await page.locator("#web-file-picker").setInputFiles({

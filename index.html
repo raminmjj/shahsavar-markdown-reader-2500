@@ -26,6 +26,10 @@
           <svg class="android-action-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" hidden><path d="M4 5h16M8 12h12m-8 7h8M4 11v8h3"/></svg>
           <span class="action-label" data-en="Contents">فهرست مطالب</span>
         </button>
+        <button id="open-find" class="button secondary" type="button" aria-controls="document-find" aria-expanded="false" aria-label="جست‌وجو در سند" data-en-label="Find in document" title="جست‌وجو در سند" data-en-title="Find in document">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+          <span class="action-label" data-en="Find">جست‌وجو</span>
+        </button>
         <fieldset class="direction-control">
           <legend class="visually-hidden" data-en="Document direction">جهت متن سند</legend>
           <label><input type="radio" name="direction" value="auto" checked /><span data-en="Auto">خودکار</span></label>
@@ -95,6 +99,13 @@
         <button id="open-update" class="button update-button" type="button" aria-label="به‌روزرسانی" data-en-label="Update available" aria-haspopup="dialog" title="نسخهٔ جدید موجود است" data-en-title="An update is available" hidden>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>
         </button>
+      </div>
+      <div id="document-find" role="search" aria-label="جست‌وجو در سند" data-en-label="Find in document" hidden>
+        <input id="find-query" type="text" inputmode="search" enterkeyhint="search" dir="auto" autocomplete="off" placeholder="جست‌وجو در سند" data-en-placeholder="Find in document" aria-label="عبارت جست‌وجو" data-en-label="Search term" />
+        <button id="find-previous" class="button secondary" type="button" aria-label="نتیجهٔ قبلی" data-en-label="Previous match">↑</button>
+        <button id="find-next" class="button secondary" type="button" aria-label="نتیجهٔ بعدی" data-en-label="Next match">↓</button>
+        <button id="find-close" class="button secondary" type="button" aria-label="بستن جست‌وجو" data-en-label="Close find">×</button>
+        <output id="find-status" for="find-query" aria-live="polite"></output>
       </div>
     </header>
 
